@@ -1,0 +1,2595 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Visor 3D de la Casa Quetzales: estructura e instalaciones de gas, agua, drenaje y electricidad.">
+  <meta property="og:title" content="Casa Quetzales · Visor 3D">
+  <meta property="og:description" content="Recorre en 3D la casa y sus instalaciones.">
+  <title>Casa Quetzales · Visor 3D</title>
+  <style>
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      height: 100%;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      color: #2f2a25;
+      background: #f4f1ec;
+    }
+
+    body {
+      display: flex;
+      overflow: hidden;
+    }
+
+    /* ---------- Panel izquierdo ---------- */
+    #panel {
+      width: 300px;
+      flex-shrink: 0;
+      height: 100%;
+      overflow-y: auto;
+      padding: 22px 20px 20px;
+      background: #fffdf9;
+      border-right: 1px solid #e4ddd2;
+    }
+
+    #panel h1 {
+      margin: 0;
+      font-size: 21px;
+      letter-spacing: -0.01em;
+    }
+
+    #panel .subtitulo {
+      margin: 4px 0 0;
+      font-size: 13px;
+      color: #8a7f72;
+    }
+
+    #panel h2 {
+      margin: 24px 0 10px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #9a8f82;
+    }
+
+    .opcion-capa {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 10px;
+      margin-bottom: 4px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 14px;
+    }
+
+    .opcion-capa:hover { background: #f5efe6; }
+
+    .opcion-capa input { margin: 0; accent-color: #8c5a3c; }
+
+    .opcion-capa .muestra {
+      width: 12px;
+      height: 12px;
+      border-radius: 3px;
+      flex-shrink: 0;
+      border: 1px solid rgba(0, 0, 0, 0.12);
+    }
+
+    .opcion-capa .texto small {
+      display: block;
+      font-size: 11px;
+      color: #a99f93;
+    }
+
+    .opcion-capa.deshabilitada {
+      cursor: default;
+      color: #b0a69a;
+    }
+
+    .opcion-capa.deshabilitada:hover { background: none; }
+
+    .opcion-capa.deshabilitada .muestra { opacity: 0.35; }
+
+    .casilla {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 14px;
+      margin: 6px 0;
+      cursor: pointer;
+    }
+
+    .casilla input { accent-color: #8c5a3c; }
+
+    #btnCentrar {
+      margin-top: 10px;
+      padding: 7px 12px;
+      font: inherit;
+      font-size: 13px;
+      border: 1px solid #d8cfc2;
+      border-radius: 8px;
+      background: #fff;
+      cursor: pointer;
+    }
+
+    #btnCentrar:hover { background: #f5efe6; }
+
+    #infoCapa {
+      font-size: 13px;
+      line-height: 1.5;
+      color: #4a433c;
+    }
+
+    #infoCapa p { margin: 6px 0 10px; }
+
+    #infoCapa .lamina {
+      display: inline-block;
+      padding: 2px 8px;
+      font-size: 11px;
+      font-weight: 600;
+      border-radius: 20px;
+      background: #f1e9dd;
+      color: #7a6650;
+    }
+
+    #infoCapa .nota { color: #8a7f72; font-style: italic; }
+
+    #infoCapa .titulo-lista {
+      margin-top: 12px;
+      font-size: 12px;
+      font-weight: 600;
+      color: #7a7065;
+    }
+
+    .elemento {
+      display: block;
+      width: 100%;
+      margin-top: 4px;
+      padding: 6px 9px;
+      text-align: left;
+      font: inherit;
+      font-size: 13px;
+      border: 1px solid #ebe4d9;
+      border-radius: 6px;
+      background: #fff;
+      cursor: pointer;
+    }
+
+    .elemento:hover { background: #faf5ee; }
+
+    .muestra-grupo {
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      margin-right: 7px;
+      border-radius: 3px;
+      vertical-align: -1px;
+    }
+
+    .elemento.activo {
+      border-color: #c99a3a;
+      background: #fff6df;
+    }
+
+    #infoElemento {
+      display: none;
+      margin-top: 12px;
+      padding: 10px 12px;
+      font-size: 13px;
+      line-height: 1.45;
+      border-left: 3px solid #c99a3a;
+      background: #fffaf0;
+      border-radius: 0 6px 6px 0;
+    }
+
+    #infoElemento.visible { display: block; }
+
+    .aviso {
+      margin-top: 22px;
+      padding: 10px 12px;
+      font-size: 12px;
+      line-height: 1.45;
+      color: #7d4b36;
+      background: #fbefe8;
+      border-radius: 8px;
+    }
+
+    /* ---------- Visor 3D ---------- */
+    #visor {
+      position: relative;
+      flex: 1;
+      height: 100%;
+      background: linear-gradient(180deg, #e9eef2 0%, #f6f4ef 100%);
+    }
+
+    #visor canvas { display: block; }
+
+    #ayuda {
+      position: absolute;
+      right: 14px;
+      bottom: 12px;
+      padding: 6px 10px;
+      font-size: 12px;
+      color: #6f665c;
+      background: rgba(255, 255, 255, 0.75);
+      border-radius: 6px;
+      pointer-events: none;
+    }
+
+    /* ---------- Pantallas angostas (celular) ---------- */
+    @media (max-width: 720px) {
+      body { flex-direction: column; }
+      #panel {
+        width: 100%;
+        height: auto;
+        max-height: 42%;
+        border-right: none;
+        border-bottom: 1px solid #e4ddd2;
+        padding: 14px 16px;
+      }
+      #visor { height: auto; }
+      #ayuda { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <aside id="panel">
+    <h1 id="tituloCasa">Casa</h1>
+    <p id="subtituloCasa" class="subtitulo"></p>
+
+    <h2>Tipo de diagrama</h2>
+    <div id="listaCapas"></div>
+
+    <h2>Vista</h2>
+    <label class="casilla"><input type="checkbox" id="chkPlantaAlta" checked> Planta alta</label>
+    <label class="casilla"><input type="checkbox" id="chkAzotea" checked> Azotea</label>
+    <label class="casilla"><input type="checkbox" id="chkNombres" checked> Nombres de los espacios</label>
+    <button id="btnCentrar">Centrar vista</button>
+
+    <h2>Información</h2>
+    <div id="infoCapa"></div>
+    <div id="infoElemento"></div>
+
+    <p class="aviso">
+      Basado en los planos de proyecto (2011), no en lo que realmente se construyó.
+      No lo uses como garantía para perforar: verifica antes con un detector.
+    </p>
+  </aside>
+
+  <main id="visor">
+    <div id="ayuda">Arrastra para girar · rueda para acercar · clic derecho para mover</div>
+  </main>
+
+  <!-- Three.js r147: última versión con archivos clásicos (sin "import") -->
+  <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
+
+  <script>
+/* =====================================================================
+   DATOS DE LA CASA  (modelo Tikal, plano original de 77.80 m2)
+
+   Todas las medidas están en metros y se leyeron de los planos:
+   ARQ-01, ALB-01 y ALB-02 (casa), IG-01 (gas), IS-01/IS-02 (sanitaria)
+   IH-01/IH-02 (hidráulica), IE-01/IE-02 (eléctrica) y ES-01/ES-02/ES-03 (estructura).
+
+   Sistema de coordenadas del plano:
+     x = de izquierda a derecha viendo desde la calle (eje A = 0, eje C = 6.00)
+     y = del fondo hacia la calle (eje 1 = 0, eje 8 = 17.00)
+     z = altura sobre el nivel N+0.00 (la cochera)
+
+   Ejes en y:  1 = 0.00 | 2 = 4.43 | 3 = 4.87 | 4 = 7.75 | 5 = 8.87
+               6 = 9.99 | 7 = 11.75 | 8 = 17.00
+   Niveles:    piso planta baja N+0.20 | losa entrepiso 2.70 a 2.90
+               losa azotea 5.40 a 5.60
+
+   Este archivo está pensado para que después se pueda pasar a Google Sheets:
+   cada lista (muros, losas, tubos...) sería una hoja y cada objeto una fila.
+   ===================================================================== */
+
+const DATOS_CASA = {
+  nombre: 'Casa Quetzales',
+  subtitulo: 'Modelo Tikal · planos de proyecto 2011',
+
+  // Información de la capa "Solo la casa"
+  casa: {
+    nombre: 'Solo la casa',
+    color: '#d9cdbb',
+    lamina: 'ARQ-01, ALB-01, ALB-02',
+    descripcion: 'Muros, losas y escalera según el plano arquitectónico original. ' +
+                 'Las puertas y ventanas están en su lugar aproximado.'
+  },
+
+  // Lista de radiobuttons, en el orden en que aparecen.
+  // disponible: false = se muestra deshabilitada ("próximamente")
+  listaCapas: [
+    { id: 'casa',       nombre: 'Solo la casa',             disponible: true },
+    { id: 'gas',        nombre: 'Instalación de gas',       disponible: true },
+    { id: 'hidraulica', nombre: 'Instalación hidráulica',   disponible: true },
+    { id: 'sanitaria',  nombre: 'Instalación sanitaria',    disponible: true },
+    { id: 'electrica',  nombre: 'Instalación eléctrica',    disponible: true },
+    { id: 'estructura', nombre: 'Estructura',               disponible: true }
+  ],
+
+  /* -------------------------------------------------------------------
+     MUROS
+     Cada muro es recto y paralelo a un eje (x1 = x2, o bien y1 = y2).
+     Las coordenadas son la línea central del muro.
+     base  = altura donde empieza el muro
+     alto  = cuánto mide hacia arriba desde la base
+     vanos = puertas y ventanas:
+       desde     = distancia desde el punto (x1, y1) hasta donde empieza el vano
+       ancho     = ancho del vano
+       antepecho = altura donde empieza el vano, medida desde la base del muro
+       altura    = altura donde termina el vano, medida desde la base del muro
+       tipo      = 'puerta' (hueco sin vidrio), 'ventana' o 'vidrio' (block de vidrio)
+     ------------------------------------------------------------------- */
+  muros: [
+    // ---------- Planta baja ----------
+    { id: 'PB colindancia izquierda', grupo: 'PB', x1: 0.06, y1: 4.87, x2: 0.06, y2: 11.75, base: 0.20, alto: 2.50 },
+    { id: 'PB colindancia derecha',   grupo: 'PB', x1: 5.94, y1: 4.43, x2: 5.94, y2: 9.99,  base: 0.20, alto: 2.50 },
+    { id: 'PB comedor (fondo)',       grupo: 'PB', x1: 0.06, y1: 4.87, x2: 2.85, y2: 4.87,  base: 0.20, alto: 2.50,
+      vanos: [ { tipo: 'ventana', nombre: 'Cancel a la terraza', desde: 0.24, ancho: 2.07, antepecho: 0.00, altura: 2.40 } ] },
+    // Según ARQ-01 y ES-01, este muro sigue unos 20 cm más allá del muro del comedor
+    { id: 'PB quiebre eje B',         grupo: 'PB', x1: 2.85, y1: 4.43, x2: 2.85, y2: 5.05,  base: 0.20, alto: 2.50 },
+    { id: 'PB cocina (fondo)',        grupo: 'PB', x1: 2.85, y1: 4.43, x2: 5.94, y2: 4.43,  base: 0.20, alto: 2.50,
+      vanos: [
+        { tipo: 'ventana', nombre: 'Cancel de la cocina al jardín', desde: 0.08, ancho: 1.30, antepecho: 0.00, altura: 2.10 },
+        { tipo: 'puerta',  nombre: 'Puerta al patio de servicio', desde: 1.51, ancho: 0.81, antepecho: 0.00, altura: 2.10 },
+        { tipo: 'ventana', nombre: 'Ventana de cocina',           desde: 2.40, ancho: 0.55, antepecho: 1.10, altura: 2.10 }
+      ] },
+    { id: 'PB cocina / escalera',     grupo: 'PB', x1: 2.94, y1: 7.75, x2: 5.94, y2: 7.75,  base: 0.20, alto: 2.50 },
+    { id: 'PB escalera / medio baño', grupo: 'PB', x1: 3.91, y1: 8.87, x2: 5.94, y2: 8.87,  base: 0.20, alto: 1.30 },
+    { id: 'PB medio baño (lado)',     grupo: 'PB', x1: 3.91, y1: 8.87, x2: 3.91, y2: 9.99,  base: 0.20, alto: 2.15,
+      vanos: [ { tipo: 'puerta', nombre: 'Puerta del medio baño', desde: 0.18, ancho: 0.74, antepecho: 0.00, altura: 2.00 } ] },
+    // Muro que separa el medio baño del espacio bajo la escalera (ARQ-01 y ES-01).
+    // Llega solo hasta abajo de los escalones 9 y 10, como el muro de la escalera.
+    { id: 'PB medio baño / bajo escalera', grupo: 'PB', x1: 5.25, y1: 8.87, x2: 5.25, y2: 9.99, base: 0.20, alto: 1.30 },
+    { id: 'PB fachada acceso',        grupo: 'PB', x1: 2.85, y1: 9.99, x2: 5.94, y2: 9.99,  base: 0.20, alto: 2.50,
+      vanos: [
+        { tipo: 'puerta',  nombre: 'Puerta de acceso',       desde: 0.12, ancho: 0.90, antepecho: 0.00, altura: 2.10 },
+        { tipo: 'ventana', nombre: 'Ventana del medio baño', desde: 1.85, ancho: 0.49, antepecho: 1.60, altura: 2.10 }
+      ] },
+    { id: 'PB fachada sala',          grupo: 'PB', x1: 0.06, y1: 11.75, x2: 2.85, y2: 11.75, base: 0.20, alto: 2.50,
+      vanos: [ { tipo: 'ventana', nombre: 'Ventana de la sala', desde: 0.12, ancho: 2.60, antepecho: 0.60, altura: 1.40 } ] },
+    { id: 'PB sala (lado cochera)',   grupo: 'PB', x1: 2.85, y1: 9.68, x2: 2.85, y2: 11.75, base: 0.20, alto: 2.50 },
+
+    // ---------- Bardas del jardín y patio de servicio ----------
+    { id: 'Barda del fondo',            grupo: 'PB', material: 'barda', x1: 0.06, y1: 0.06, x2: 5.94, y2: 0.06, base: 0.10, alto: 2.00 },
+    { id: 'Barda izquierda del jardín', grupo: 'PB', material: 'barda', x1: 0.06, y1: 0.06, x2: 0.06, y2: 4.87, base: 0.10, alto: 2.00 },
+    { id: 'Barda derecha del jardín',   grupo: 'PB', material: 'barda', x1: 5.94, y1: 0.06, x2: 5.94, y2: 4.43, base: 0.10, alto: 2.00 },
+    { id: 'Patio de servicio (lado)',   grupo: 'PB', material: 'barda', x1: 4.30, y1: 2.17, x2: 4.30, y2: 4.43, base: 0.15, alto: 1.95 },
+    // El patio de servicio queda abierto hacia el jardín: en la planta, su orilla del fondo es solo el borde del firme
+
+    // ---------- Planta alta ----------
+    { id: 'PA colindancia izquierda',  grupo: 'PA', x1: 0.06, y1: 4.87, x2: 0.06, y2: 11.75, base: 2.90, alto: 3.30 },
+    { id: 'PA recámara principal (fondo)', grupo: 'PA', x1: 0.06, y1: 4.87, x2: 2.85, y2: 4.87, base: 2.90, alto: 3.30,
+      vanos: [ { tipo: 'ventana', nombre: 'Ventana recámara principal', desde: 0.24, ancho: 2.07, antepecho: 0.95, altura: 2.40 } ] },
+    { id: 'PA fachada recámara 2',     grupo: 'PA', x1: 0.06, y1: 11.75, x2: 2.85, y2: 11.75, base: 2.90, alto: 3.50 },
+    { id: 'PA división de recámaras',  grupo: 'PA', x1: 0.06, y1: 8.25, x2: 2.85, y2: 8.25,  base: 2.90, alto: 2.50 },
+    // Muro que cierra los closets de las recámaras 1 y 2 (cruza la división; cada closet mide unos 70 cm de fondo)
+    { id: 'PA muro de los closets',    grupo: 'PA', x1: 1.92, y1: 7.56, x2: 1.92, y2: 8.99,  base: 2.90, alto: 2.50 },
+    { id: 'PA eje B (fondo)',          grupo: 'PA', x1: 2.85, y1: 3.91, x2: 2.85, y2: 4.87,  base: 2.90, alto: 3.10 },
+    { id: 'PA eje B (pasillo)',        grupo: 'PA', x1: 2.85, y1: 4.87, x2: 2.85, y2: 9.99,  base: 2.90, alto: 2.50,
+      vanos: [
+        { tipo: 'puerta', nombre: 'Puerta recámara principal', desde: 2.49, ancho: 0.80, antepecho: 0.00, altura: 2.10 },
+        { tipo: 'puerta', nombre: 'Puerta recámara 2',         desde: 3.51, ancho: 0.80, antepecho: 0.00, altura: 2.10 }
+      ] },
+    { id: 'PA eje B (frente)',         grupo: 'PA', x1: 2.85, y1: 9.99, x2: 2.85, y2: 11.75, base: 2.90, alto: 3.30,
+      vanos: [ { tipo: 'ventana', nombre: 'Ventana recámara 2', desde: 0.45, ancho: 1.00, antepecho: 0.90, altura: 2.10 } ] },
+    { id: 'PA recámara 3 (fondo)',     grupo: 'PA', x1: 2.85, y1: 3.91, x2: 5.94, y2: 3.91,  base: 2.90, alto: 3.10,
+      vanos: [ { tipo: 'ventana', nombre: 'Ventana recámara 3', desde: 0.72, ancho: 1.77, antepecho: 1.55, altura: 2.08 } ] },
+    { id: 'PA colindancia derecha',    grupo: 'PA', x1: 5.94, y1: 3.91, x2: 5.94, y2: 9.99,  base: 2.90, alto: 3.10 },
+    { id: 'PA recámara 3 (frente)',    grupo: 'PA', x1: 2.85, y1: 6.53, x2: 5.94, y2: 6.53,  base: 2.90, alto: 2.50,
+      vanos: [ { tipo: 'puerta', nombre: 'Puerta recámara 3', desde: 0.12, ancho: 0.70, antepecho: 0.00, altura: 2.10 } ] },
+    { id: 'PA baño (lado)',            grupo: 'PA', x1: 3.83, y1: 6.53, x2: 3.83, y2: 7.75,  base: 2.90, alto: 2.50,
+      vanos: [ { tipo: 'puerta', nombre: 'Puerta del baño', desde: 0.43, ancho: 0.70, antepecho: 0.00, altura: 2.10 } ] },
+    { id: 'PA baño / escalera',        grupo: 'PA', x1: 3.83, y1: 7.75, x2: 5.94, y2: 7.75,  base: 2.90, alto: 2.50 },
+    { id: 'PA fachada pasillo',        grupo: 'PA', x1: 2.85, y1: 9.99, x2: 3.83, y2: 9.99,  base: 2.90, alto: 2.90 },
+    { id: 'PA fachada escalera',       grupo: 'PA', x1: 3.83, y1: 9.99, x2: 5.94, y2: 9.99,  base: 2.90, alto: 3.10,
+      vanos: [ { tipo: 'ventana', nombre: 'Ventana de la escalera', desde: 1.02, ancho: 1.00, antepecho: 1.50, altura: 2.50 } ] }
+  ],
+
+  /* -------------------------------------------------------------------
+     LOSAS Y PISOS: cajas entre dos esquinas (x1, y1, z1) y (x2, y2, z2)
+     material: piso, losa, azotea, jardin o concreto
+     huecos (opcional): lista de rectángulos { x1, y1, x2, y2 } que se
+     dejan abiertos en la losa, por ejemplo para un domo
+     ------------------------------------------------------------------- */
+  losas: [
+    { id: 'Piso planta baja (sala y comedor)', grupo: 'PB', material: 'piso',     x1: 0.00, y1: 4.81,  z1: 0.00, x2: 2.85, y2: 11.81, z2: 0.20 },
+    { id: 'Piso planta baja (cocina)',         grupo: 'PB', material: 'piso',     x1: 2.85, y1: 4.37,  z1: 0.00, x2: 6.00, y2: 10.05, z2: 0.20 },
+    { id: 'Terraza',                           grupo: 'PB', material: 'piso',     x1: 0.12, y1: 4.25,  z1: 0.00, x2: 2.85, y2: 4.81,  z2: 0.15 },
+    { id: 'Patio de servicio',                 grupo: 'PB', material: 'concreto', x1: 4.36, y1: 2.17,  z1: 0.00, x2: 5.88, y2: 4.37,  z2: 0.15 },
+    { id: 'Jardín',                            grupo: 'PB', material: 'jardin',   x1: 0.12, y1: 0.12,  z1: 0.00, x2: 5.88, y2: 4.81,  z2: 0.10 },
+    { id: 'Cochera (lado derecho)',            grupo: 'PB', material: 'concreto', x1: 2.85, y1: 10.05, z1: 0.00, x2: 6.00, y2: 17.00, z2: 0.02 },
+    { id: 'Cochera (lado izquierdo)',          grupo: 'PB', material: 'concreto', x1: 0.00, y1: 11.81, z1: 0.00, x2: 2.85, y2: 17.00, z2: 0.02 },
+
+    { id: 'Entrepiso (recámaras 1 y 2)',       grupo: 'PA', material: 'losa',     x1: 0.00, y1: 4.81,  z1: 2.70, x2: 2.91, y2: 11.81, z2: 2.90 },
+    { id: 'Entrepiso (recámara 3 y baño)',     grupo: 'PA', material: 'losa',     x1: 2.85, y1: 3.85,  z1: 2.70, x2: 6.00, y2: 7.75,  z2: 2.90 },
+    { id: 'Entrepiso (pasillo)',               grupo: 'PA', material: 'losa',     x1: 2.85, y1: 7.75,  z1: 2.70, x2: 3.83, y2: 10.05, z2: 2.90 },
+    // Alrededor del hueco de la escalera no hay losa; ahí van cadenas de concreto
+    // que cierran la franja entre el muro de abajo y el de arriba
+    { id: 'Cadena sobre fachada de escalera',  grupo: 'PA', material: 'losa',     x1: 3.80, y1: 9.93,  z1: 2.70, x2: 6.00, y2: 10.05, z2: 2.90 },
+    { id: 'Cadena sobre colindancia derecha',  grupo: 'PA', material: 'losa',     x1: 5.88, y1: 7.75,  z1: 2.70, x2: 6.00, y2: 10.05, z2: 2.90 },
+    { id: 'Cadena entre baño y escalera',      grupo: 'PA', material: 'losa',     x1: 3.80, y1: 7.75,  z1: 2.70, x2: 6.00, y2: 7.81,  z2: 2.90 },
+
+    { id: 'Azotea (lado izquierdo)',           grupo: 'azotea', material: 'azotea', x1: 0.00, y1: 4.81, z1: 5.40, x2: 2.91, y2: 11.81, z2: 5.60 },
+    // Hueco del domo del baño, sobre la regadera (ES-03)
+    { id: 'Azotea (lado derecho)',             grupo: 'azotea', material: 'azotea', x1: 2.85, y1: 3.85, z1: 5.40, x2: 6.00, y2: 10.05, z2: 5.60,
+      huecos: [ { x1: 5.50, y1: 6.57, x2: 5.88, y2: 7.66 } ] }
+  ],
+
+  /* -------------------------------------------------------------------
+     DOMOS: cúpula de acrílico sobre un hueco de la losa (x1, y1) a (x2, y2),
+     apoyada en un murete que rodea el hueco.
+       z      = nivel de la cara de arriba de la losa
+       murete = altura del murete donde se apoya el domo
+       alto   = altura de la cúpula sobre el murete
+     ------------------------------------------------------------------- */
+  domos: [
+    { id: 'Domo del baño', grupo: 'azotea', x1: 5.50, y1: 6.57, x2: 5.88, y2: 7.66, z: 5.60, murete: 0.10, alto: 0.15 }
+  ],
+
+  /* -------------------------------------------------------------------
+     ESCALERA: 15 peldaños (lámina HE-01). Cada peldaño se da por su
+     huella en planta; la altura la calcula el visor en orden:
+       altura del peldaño n = base + n * peralte
+     solido: true  = macizo hasta el piso (primer tramo)
+     solido: false = losa inclinada con espesor (debajo queda el medio baño)
+     ------------------------------------------------------------------- */
+  escalera: {
+    base: 0.20,
+    peralte: 0.16875,   // (2.90 - 0.20) / 16 escalones
+    espesor: 0.18,
+    peldanos: [
+      { x1: 2.940, y1: 7.81, x2: 3.235, y2: 8.87, solido: true },   // 1
+      { x1: 3.235, y1: 7.81, x2: 3.530, y2: 8.87, solido: true },   // 2
+      { x1: 3.530, y1: 7.81, x2: 3.825, y2: 8.87, solido: true },   // 3
+      { x1: 3.825, y1: 7.81, x2: 4.120, y2: 8.87, solido: true },   // 4
+      { x1: 4.120, y1: 7.81, x2: 4.415, y2: 8.87, solido: true },   // 5
+      { x1: 4.415, y1: 7.81, x2: 4.710, y2: 8.87, solido: true },   // 6
+      { x1: 4.710, y1: 7.81, x2: 5.005, y2: 8.87, solido: true },   // 7
+      { x1: 5.005, y1: 7.81, x2: 5.880, y2: 8.52, solido: true },   // 8 (compensado)
+      { x1: 5.005, y1: 8.52, x2: 5.880, y2: 9.23, solido: false },  // 9 (compensado)
+      { x1: 5.005, y1: 9.23, x2: 5.880, y2: 9.93, solido: false },  // 10 (compensado)
+      { x1: 4.770, y1: 8.87, x2: 5.005, y2: 9.93, solido: false },  // 11
+      { x1: 4.536, y1: 8.87, x2: 4.770, y2: 9.93, solido: false },  // 12
+      { x1: 4.302, y1: 8.87, x2: 4.536, y2: 9.93, solido: false },  // 13
+      { x1: 4.068, y1: 8.87, x2: 4.302, y2: 9.93, solido: false },  // 14
+      { x1: 3.834, y1: 8.87, x2: 4.068, y2: 9.93, solido: false }   // 15
+    ]
+  },
+
+  // Nombres de los espacios (z = nivel del piso)
+  espacios: [
+    { nombre: 'Jardín',            grupo: 'PB', x: 2.00, y: 2.40,  z: 0.10 },
+    { nombre: 'Patio de servicio', grupo: 'PB', x: 5.12, y: 3.30,  z: 0.15 },
+    { nombre: 'Comedor',           grupo: 'PB', x: 1.45, y: 6.20,  z: 0.20 },
+    { nombre: 'Cocina',            grupo: 'PB', x: 4.20, y: 6.10,  z: 0.20 },
+    { nombre: 'Sala',              grupo: 'PB', x: 1.45, y: 10.30, z: 0.20 },
+    { nombre: '½ baño',            grupo: 'PB', x: 4.60, y: 9.45,  z: 0.20 },
+    { nombre: 'Cochera',           grupo: 'PB', x: 3.00, y: 14.50, z: 0.00 },
+    { nombre: 'Calle',             grupo: 'PB', x: 3.00, y: 19.50, z: 0.00 },
+    { nombre: 'Recámara principal', grupo: 'PA', x: 1.45, y: 6.50,  z: 2.90 },
+    { nombre: 'Recámara 2',        grupo: 'PA', x: 1.45, y: 10.00, z: 2.90 },
+    { nombre: 'Recámara 3',        grupo: 'PA', x: 4.40, y: 5.20,  z: 2.90 },
+    { nombre: 'Baño',              grupo: 'PA', x: 4.90, y: 7.15,  z: 2.90 }
+  ],
+
+  /* -------------------------------------------------------------------
+     CAPAS DE INSTALACIONES
+     tubos:   recorridos como lista de puntos [x, y, z]
+     equipos: tipo 'caja' (dos esquinas), 'cilindro' (centro, radio, z1 a z2),
+              'marcador' (una esfera pequeña en un punto), 'cajas' (varias cajas
+              que forman un solo elemento) o 'varillas' (varillas verticales)
+              opacidad (opcional): menos de 1 lo hace semitransparente
+     grupos (opcional): botones para ver solo una parte de la capa; cada grupo
+              puede traer su propia vista de cámara
+     ------------------------------------------------------------------- */
+  capas: {
+    gas: {
+      nombre: 'Instalación de gas',
+      color: '#f2b705',
+      lamina: 'IG-01',
+      radioTubo: 0.035,   // el tubo real mide ½" (1.3 cm); se dibuja más grueso para que se vea
+      // Vista sugerida al elegir la capa: posición de la cámara y punto al que mira [x, y, z]
+      vista: { camara: [13.5, -5.5, 8.5], objetivo: [4.8, 3.6, 1.8] },
+      descripcion: 'Tubería de fierro galvanizado de ½", a la vista (por fuera del muro) a 0.50 m del piso ' +
+                   'y pintada de amarillo. Sale de los cilindros de 30 kg del jardín, pasa por el calentador ' +
+                   'del patio de servicio y termina en la estufa. Incluye una preparación para tanque ' +
+                   'estacionario que sube 5.5 m por dentro del muro hasta la azotea.',
+      notas: 'Las longitudes del isométrico no cuadran del todo con la planta; se usaron la planta y el alzado de la cocina.',
+      tubos: [
+        { id: 'gas-regulador', nombre: 'Conexión de los cilindros', diametro: '½"',
+          puntos: [ [5.18, 0.37, 1.42], [5.18, 0.17, 1.42], [5.58, 0.17, 1.42], [5.58, 0.37, 1.42] ],
+          nota: 'Une los reguladores de ambos cilindros.' },
+        { id: 'gas-cilindros-calentador', nombre: 'Línea de cilindros a calentador', diametro: '½"',
+          puntos: [ [5.38, 0.17, 1.42], [5.38, 0.17, 0.22], [5.83, 0.17, 0.22], [5.83, 2.65, 0.22], [5.83, 2.65, 0.72] ],
+          nota: 'Baja al piso del jardín y corre pegada a la barda derecha hasta el patio de servicio.' },
+        { id: 'gas-calentador-estufa', nombre: 'Línea de calentador a estufa', diametro: '½"',
+          puntos: [ [5.83, 2.65, 0.72], [5.83, 5.25, 0.72], [5.83, 6.15, 0.72] ],
+          nota: 'Atraviesa el muro del fondo de la cocina y sigue a la vista a 0.50 m del piso.' },
+        { id: 'gas-alimentacion-calentador', nombre: 'Alimentación del calentador', diametro: '½"',
+          puntos: [ [5.83, 2.65, 0.72], [5.83, 2.65, 0.95], [5.77, 2.65, 0.95] ],
+          nota: 'Sube a la válvula y conecta con el calentador.' },
+        { id: 'gas-tanque-estacionario', nombre: 'Preparación para tanque estacionario', diametro: '½"',
+          puntos: [ [5.83, 5.25, 0.72], [5.94, 5.25, 0.72], [5.94, 5.25, 6.22] ],
+          nota: 'Sube 5.5 m por dentro del muro de colindancia y termina con tapón cachucha en la azotea.' }
+      ],
+      equipos: [
+        { id: 'gas-base', nombre: 'Base de concreto para cilindros', tipo: 'caja',
+          x1: 4.98, y1: 0.22, z1: 0.10, x2: 5.78, y2: 0.52, z2: 0.20, color: '#b9b3a8',
+          detalle: 'Losa de 30 × 80 cm, separada 10 cm de los muros.' },
+        { id: 'gas-cilindro-1', nombre: 'Cilindro de gas LP (30 kg)', tipo: 'cilindro',
+          x: 5.18, y: 0.37, z1: 0.20, z2: 1.35, radio: 0.18, color: '#dfe4e8',
+          detalle: 'Con regulador de 0.7 kg (propuesta, no incluido en obra).' },
+        { id: 'gas-cilindro-2', nombre: 'Cilindro de gas LP (30 kg)', tipo: 'cilindro',
+          x: 5.58, y: 0.37, z1: 0.20, z2: 1.35, radio: 0.18, color: '#dfe4e8',
+          detalle: 'Con regulador de 0.7 kg (propuesta, no incluido en obra).' },
+        { id: 'gas-calentador', nombre: 'Calentador automático de gas LP', tipo: 'cilindro',
+          x: 5.55, y: 2.65, z1: 0.20, z2: 1.50, radio: 0.22, color: '#f7f6f2',
+          detalle: 'Calentador de 40 litros en el patio de servicio.' },
+        { id: 'gas-valvula', nombre: 'Válvula de globo', tipo: 'marcador',
+          x: 5.83, y: 2.65, z: 0.95, radio: 0.07, color: '#d64541',
+          detalle: 'Válvula de globo CMC para gas (propuesta, no incluida en obra).' },
+        { id: 'gas-estufa', nombre: 'Estufa', tipo: 'caja',
+          x1: 5.18, y1: 5.73, z1: 0.20, x2: 5.78, y2: 6.33, z2: 1.10, color: '#565a5e',
+          detalle: 'Se conecta con un rizo flexible de 0.80 m (propuesta, no incluido en obra).' },
+        { id: 'gas-tapon', nombre: 'Tapón cachucha', tipo: 'marcador',
+          x: 5.94, y: 5.25, z: 6.22, radio: 0.07, color: '#d64541',
+          detalle: 'Fin de la preparación para tanque estacionario, en la azotea.' }
+      ]
+    },
+
+    /* -----------------------------------------------------------------
+       INSTALACIÓN SANITARIA (láminas IS-01 e IS-02)
+       Las tuberías de planta baja van enterradas bajo el piso; por eso
+       algunos puntos tienen z negativa (debajo del nivel de la cochera).
+       Cada tubo puede traer su propio color y radio; si no, usa los de la capa.
+       ----------------------------------------------------------------- */
+    sanitaria: {
+      nombre: 'Instalación sanitaria',
+      color: '#b0602c',
+      lamina: 'IS-01, IS-02',
+      radioTubo: 0.03,
+      vista: { camara: [17, 26, 9.5], objetivo: [3.6, 9.5, 1.0] },
+      descripcion: 'Tubería de PVC sanitario con pendiente mínima de 2 %. Los muebles de planta baja ' +
+                   'descargan a 3 registros enterrados que llevan las aguas a la red municipal con tubo de 6". ' +
+                   'El baño de arriba baja por una tubería de 4" junto al muro de colindancia derecho, ' +
+                   'que también sube como respiración de 2" hasta la azotea. La lluvia de la azotea baja ' +
+                   'aparte (en azul) por un tubo de 3" y se descarga al frente.',
+      notas: 'Las profundidades salen del corte A-A\' y son aproximadas. Las longitudes del isométrico ' +
+             '(IS-02) no cuadran del todo con la planta; se usó la planta (IS-01).',
+      tubos: [
+        // ---------- Línea principal de 6" (enterrada) ----------
+        { id: 'san-principal-1', nombre: 'Línea principal: registro 1 a registro 2', diametro: '6"', radio: 0.08,
+          puntos: [ [5.21, 3.39, -0.30], [5.28, 10.95, -0.45] ],
+          nota: 'Enterrada bajo la cocina, la escalera y el medio baño, con pendiente de 2 %.' },
+        { id: 'san-principal-2', nombre: 'Línea principal: registro 2 a registro 3', diametro: '6"', radio: 0.08,
+          puntos: [ [5.28, 10.95, -0.45], [5.28, 16.45, -0.56] ],
+          nota: 'Enterrada bajo la cochera.' },
+        { id: 'san-salida-red', nombre: 'Salida a la red municipal', diametro: '6"', radio: 0.08,
+          puntos: [ [5.28, 16.45, -0.56], [5.28, 17.80, -0.59] ],
+          nota: 'Del último registro a la red municipal bajo la banqueta.' },
+
+        // ---------- Patio de servicio y cocina (llegan al registro 1) ----------
+        { id: 'san-lavadora', nombre: 'Descarga de lavadero 1 (patio)', diametro: '2"',
+          puntos: [ [5.85, 2.98, 1.05], [5.85, 2.98, -0.15], [5.21, 3.20, -0.15] ],
+          nota: 'Salida a 0.90 m del piso del patio; por la altura, probablemente es la de la lavadora.' },
+        { id: 'san-lavadero', nombre: 'Descarga de lavadero 2 (patio)', diametro: '2"',
+          puntos: [ [5.85, 3.80, 0.65], [5.85, 3.80, -0.15], [5.21, 3.55, -0.15] ],
+          nota: 'Salida a 0.50 m del piso, debajo del lavadero de cemento.' },
+        { id: 'san-tarja', nombre: 'Descarga de la tarja (cocina)', diametro: '2"',
+          puntos: [ [5.86, 4.89, 0.70], [5.86, 4.89, -0.10], [5.30, 3.50, -0.15] ],
+          nota: 'Salida a 0.50 m del piso terminado, a 0.40 m del muro del fondo de la cocina.' },
+
+        // ---------- Medio baño (llegan al registro 2) ----------
+        { id: 'san-wc-pb', nombre: 'Descarga del WC (medio baño)', diametro: '4"', radio: 0.055,
+          puntos: [ [4.87, 9.42, 0.20], [4.87, 9.42, -0.18], [5.20, 10.85, -0.30] ],
+          nota: 'A 0.30 m del muro y 0.50 m del muro de la escalera.' },
+        { id: 'san-lavabo-pb', nombre: 'Descarga del lavabo (medio baño)', diametro: '2"',
+          puntos: [ [4.29, 9.90, 0.70], [4.29, 9.90, -0.12], [5.10, 10.90, -0.25] ],
+          nota: 'Salida en el muro de fachada a 0.50 m del piso.' },
+
+        // ---------- Baño de planta alta (dentro de la losa) ----------
+        { id: 'san-lavabo-pa', nombre: 'Descarga del lavabo (baño de arriba)', diametro: '2"',
+          puntos: [ [4.24, 6.64, 3.40], [4.24, 6.64, 2.78], [4.89, 6.89, 2.78] ],
+          nota: 'Salida a 0.50 m del piso y 0.35 m del muro; se une a la descarga del WC.' },
+        { id: 'san-wc-pa', nombre: 'Descarga del WC (baño de arriba)', diametro: '4"', radio: 0.055,
+          puntos: [ [4.89, 6.89, 2.90], [4.89, 6.89, 2.78], [5.86, 7.62, 2.78] ],
+          nota: 'A 0.30 m del muro y 0.99 m del muro de colindancia; corre dentro de la losa.' },
+        { id: 'san-regadera', nombre: 'Coladera de la regadera', diametro: '2"',
+          puntos: [ [5.53, 6.76, 2.90], [5.53, 6.76, 2.78], [5.86, 7.62, 2.78] ],
+          nota: 'A 0.17 m del muro y 0.35 m del muro de colindancia.' },
+        { id: 'san-bajada', nombre: 'Bajada de aguas negras (BAN)', diametro: '4"', radio: 0.055,
+          puntos: [ [5.86, 7.62, 2.78], [5.86, 7.62, -0.25], [5.36, 10.75, -0.33] ],
+          nota: 'Baja junto al muro de colindancia en la esquina de la cocina y sigue enterrada hasta el registro 2.' },
+        { id: 'san-respiracion', nombre: 'Respiración', diametro: '2"',
+          puntos: [ [5.86, 7.62, 2.78], [5.86, 7.62, 6.00] ],
+          nota: 'Sube desde el baño hasta salir sobre la azotea; deja que entre aire y evita malos olores.' },
+
+        // ---------- Agua de lluvia (pluvial) ----------
+        { id: 'san-bap', nombre: 'Bajada de agua pluvial (BAP)', diametro: '3"', radio: 0.045, color: '#2f86d1',
+          puntos: [ [0.17, 11.62, 5.62], [0.17, 11.62, 0.30], [0.17, 11.98, 0.30] ],
+          nota: 'Recoge la lluvia de la azotea (pendiente mínima 2 %) y la descarga libre al frente; ' +
+                'el plano dice "salida a jardín".' }
+      ],
+      equipos: [
+        { id: 'san-registro-1', nombre: 'Registro 1 (patio de servicio)', tipo: 'caja',
+          x1: 4.86, y1: 2.94, z1: -0.50, x2: 5.56, y2: 3.84, z2: 0.15, color: '#9e978b',
+          detalle: 'Registro de tabique de 40 × 60 cm por dentro, con tapa de concreto. Recibe el lavadero y la tarja.' },
+        { id: 'san-registro-2', nombre: 'Registro 2 (frente al acceso)', tipo: 'caja',
+          x1: 4.93, y1: 10.50, z1: -0.65, x2: 5.63, y2: 11.40, z2: 0.02, color: '#9e978b',
+          detalle: 'Registro de 40 × 60 cm. Recibe el medio baño y la bajada del baño de arriba.' },
+        { id: 'san-registro-3', nombre: 'Registro 3 (cochera)', tipo: 'caja',
+          x1: 4.93, y1: 16.00, z1: -0.76, x2: 5.63, y2: 16.90, z2: 0.02, color: '#9e978b',
+          detalle: 'Último registro antes de la red municipal.' },
+        { id: 'san-coladera-azotea', nombre: 'Coladera de azotea', tipo: 'marcador',
+          x: 0.17, y: 11.62, z: 5.62, radio: 0.08, color: '#2f86d1',
+          detalle: 'Punto más bajo de la azotea; de aquí baja el agua pluvial.' }
+      ]
+    },
+
+    /* -----------------------------------------------------------------
+       INSTALACIÓN HIDRÁULICA (láminas IH-01 e IH-02)
+       Agua fría en azul y agua caliente en rojo. Las dos corren juntas
+       dentro del muro de colindancia derecho (fría en x = 5.91,
+       caliente en x = 5.96) y bajo el piso de planta baja.
+       ----------------------------------------------------------------- */
+    hidraulica: {
+      nombre: 'Instalación hidráulica',
+      color: '#2b7bd8',
+      lamina: 'IH-01, IH-02',
+      radioTubo: 0.022,   // el tubo real mide ½" (20 mm); se dibuja un poco más grueso
+      vista: { camara: [16, 21, 8], objetivo: [4.2, 8.5, 1.6] },
+      descripcion: 'Tubería de polipropileno (Tuboplus) de ½" unida por termofusión. El agua fría (azul) entra ' +
+                   'por el medidor de la banqueta y corre bajo el piso, pegada al muro de colindancia derecho, ' +
+                   'hasta el patio de servicio. Ahí sube a la azotea (preparación para un calentador solar) y ' +
+                   'otro tubo la regresa al boiler de 40 litros, que manda el agua caliente (rojo) por el mismo ' +
+                   'muro. Las dos líneas suben también al baño de arriba.',
+      notas: 'Las alturas de las salidas salen de los alzados; donde el isométrico (IH-02) dice otra cosa ' +
+             'se usó el alzado. La profundidad bajo el piso es supuesta: el plano no la indica.',
+      tubos: [
+        // ---------- Toma y línea principal de agua fría ----------
+        { id: 'hid-toma', nombre: 'Toma municipal y cuadro del medidor', diametro: '½"',
+          puntos: [ [5.91, 18.00, -0.35], [5.91, 17.10, -0.35], [5.91, 17.10, 0.50],
+                    [5.91, 16.85, 0.50], [5.91, 16.85, -0.05] ],
+          nota: 'Llega de la red municipal bajo la banqueta, sube al cuadro del medidor y vuelve a bajar.' },
+        { id: 'hid-principal', nombre: 'Línea principal de agua fría', diametro: '½"',
+          puntos: [ [5.91, 16.85, -0.05], [5.91, 2.60, -0.05] ],
+          nota: 'Corre bajo el piso, pegada al muro de colindancia derecho, de la cochera al patio de servicio.' },
+        { id: 'hid-llave-nariz', nombre: 'Llave nariz de la cochera', diametro: '½"',
+          puntos: [ [5.91, 16.48, -0.05], [5.91, 16.48, 0.60], [5.78, 16.48, 0.60] ],
+          nota: 'Llave para manguera junto al medidor.' },
+
+        // ---------- Medio baño (agua fría) ----------
+        { id: 'hid-wc-pb', nombre: 'Agua fría WC (medio baño)', diametro: '½"',
+          puntos: [ [5.91, 9.20, -0.05], [5.12, 9.20, -0.05], [5.12, 9.20, 0.35], [5.02, 9.20, 0.35] ],
+          nota: 'Salida a 0.15 m del piso y 0.25 m del muro de la escalera.' },
+        { id: 'hid-lavabo-pb-fria', nombre: 'Agua fría lavabo (medio baño)', diametro: '½"',
+          puntos: [ [5.91, 9.97, -0.05], [4.17, 9.97, -0.05], [4.17, 9.97, 0.80], [4.17, 9.86, 0.80] ],
+          nota: 'Corre por el muro de fachada; salida a 0.60 m del piso.' },
+
+        // ---------- Cocina y patio de servicio (agua fría) ----------
+        { id: 'hid-tarja-fria', nombre: 'Agua fría tarja (cocina)', diametro: '½"',
+          puntos: [ [5.91, 4.92, -0.05], [5.91, 4.92, 0.72], [5.80, 4.92, 0.72] ],
+          nota: 'Salida a 0.52 m del piso.' },
+        { id: 'hid-lavadero', nombre: 'Agua fría lavadero (patio)', diametro: '½"',
+          puntos: [ [5.91, 3.80, -0.05], [5.91, 3.80, 1.15], [5.80, 3.80, 1.15] ],
+          nota: 'Alimentación a 1.00 m del piso del patio; el lavadero mide 0.85 m de alto.' },
+        { id: 'hid-lavadora', nombre: 'Agua fría lavadora (patio)', diametro: '½"',
+          puntos: [ [5.91, 3.05, -0.05], [5.91, 3.05, 1.05], [5.80, 3.05, 1.05] ],
+          nota: 'Salida a 0.90 m del piso del patio.' },
+
+        // ---------- Calentador y preparación solar ----------
+        { id: 'hid-solar', nombre: 'Subida de agua fría al calentador solar', diametro: '½"',
+          puntos: [ [5.91, 2.60, -0.05], [5.91, 2.60, 5.73], [5.91, 4.30, 5.73], [4.60, 4.30, 5.73] ],
+          nota: 'Sube del patio a la azotea (S.A.F.C.S. en el plano), con una válvula de paso, ' +
+                'y corre sobre "muertos" de concreto hasta la preparación para el calentador solar.' },
+        { id: 'hid-baja-boiler', nombre: 'Bajada del calentador solar al boiler', diametro: '½"',
+          puntos: [ [4.60, 4.15, 5.73], [5.80, 4.15, 5.73], [5.80, 2.74, 5.73], [5.80, 2.74, 2.35],
+                    [5.62, 2.65, 2.35], [5.62, 2.65, 1.50] ],
+          nota: 'Regresa de la azotea y entra por arriba al boiler. El plano la dibuja como agua fría: ' +
+                'mientras no haya calentador solar, los dos extremos de la azotea quedan unidos y el agua ' +
+                'llega fría; con calentador solar llegaría precalentada.' },
+        { id: 'hid-caliente-principal', nombre: 'Línea principal de agua caliente', diametro: '½"', color: '#d9483b',
+          puntos: [ [5.48, 2.65, 1.50], [5.48, 2.65, 2.35], [5.96, 2.65, 2.35], [5.96, 2.65, 0.00], [5.96, 9.97, 0.00] ],
+          nota: 'Sale del calentador y corre bajo el piso junto a la línea de agua fría.' },
+
+        // ---------- Agua caliente en planta baja ----------
+        { id: 'hid-tarja-caliente', nombre: 'Agua caliente tarja (cocina)', diametro: '½"', color: '#d9483b',
+          puntos: [ [5.96, 4.72, 0.00], [5.96, 4.72, 0.72], [5.80, 4.72, 0.72] ],
+          nota: 'Salida a 0.52 m del piso, 0.20 m de la de agua fría.' },
+        { id: 'hid-lavabo-pb-caliente', nombre: 'Agua caliente lavabo (medio baño)', diametro: '½"', color: '#d9483b',
+          puntos: [ [5.96, 9.97, 0.00], [4.37, 9.97, 0.00], [4.37, 9.97, 0.80], [4.37, 9.86, 0.80] ],
+          nota: 'Salida a 0.60 m del piso, 0.20 m de la de agua fría.' },
+
+        // ---------- Baño de planta alta ----------
+        { id: 'hid-sube-fria', nombre: 'Agua fría al baño de arriba', diametro: '½"',
+          puntos: [ [5.91, 6.56, -0.05], [5.91, 6.56, 3.00], [4.34, 6.56, 3.00], [4.34, 6.56, 3.50], [4.34, 6.65, 3.50] ],
+          nota: 'Sube por el muro de colindancia y corre por el muro del fondo del baño; termina en el lavabo (0.60 m).' },
+        { id: 'hid-wc-pa', nombre: 'Agua fría WC (baño de arriba)', diametro: '½"',
+          puntos: [ [4.94, 6.56, 3.00], [4.94, 6.56, 3.05], [4.94, 6.65, 3.05] ],
+          nota: 'Salida a 0.15 m del piso y 1.05 m del muro.' },
+        { id: 'hid-regadera-fria', nombre: 'Regadera: agua fría y salida', diametro: '½"',
+          puntos: [ [5.63, 6.56, 3.00], [5.63, 6.56, 4.90], [5.63, 6.82, 4.90] ],
+          nota: 'Mezcladora a 1.10 m del piso y salida de la regadera a 2.00 m.' },
+        { id: 'hid-sube-caliente', nombre: 'Agua caliente al baño de arriba', diametro: '½"', color: '#d9483b',
+          puntos: [ [5.96, 6.50, 0.00], [5.96, 6.50, 3.08], [4.14, 6.50, 3.08], [4.14, 6.50, 3.50], [4.14, 6.65, 3.50] ],
+          nota: 'Sube junto a la de agua fría y termina en el lavabo.' },
+        { id: 'hid-regadera-caliente', nombre: 'Regadera: agua caliente', diametro: '½"', color: '#d9483b',
+          puntos: [ [5.33, 6.50, 3.08], [5.33, 6.50, 4.00], [5.33, 6.65, 4.00] ],
+          nota: 'Llega a la mezcladora a 1.10 m del piso.' }
+      ],
+      equipos: [
+        { id: 'hid-medidor', nombre: 'Medidor de agua', tipo: 'caja',
+          x1: 5.80, y1: 16.88, z1: 0.42, x2: 6.00, y2: 17.07, z2: 0.60, color: '#5c6670',
+          detalle: 'Cuadro de toma de fierro galvanizado con válvula y medidor.' },
+        { id: 'hid-calentador', nombre: 'Boiler (calentador de gas de 40 L)', tipo: 'cilindro',
+          x: 5.55, y: 2.65, z1: 0.20, z2: 1.50, radio: 0.22, color: '#f7f6f2',
+          detalle: 'Recibe el agua que baja de la azotea y manda el agua caliente a la casa; ' +
+                   'las conexiones quedan a 2.20 m del piso.' },
+        { id: 'hid-valvula-solar', nombre: 'Válvula de paso (preparación solar)', tipo: 'marcador',
+          x: 5.91, y: 2.60, z: 3.00, radio: 0.06, color: '#1d4f91',
+          detalle: 'Permite cerrar la preparación para el calentador solar.' },
+        { id: 'hid-tapon-solar', nombre: 'Preparación: entrada al calentador solar', tipo: 'marcador',
+          x: 4.60, y: 4.30, z: 5.73, radio: 0.07, color: '#1d4f91',
+          detalle: 'Aquí llegaría el agua fría al calentador solar.' },
+        { id: 'hid-tapon-solar-2', nombre: 'Preparación: salida del calentador solar', tipo: 'marcador',
+          x: 4.60, y: 4.15, z: 5.73, radio: 0.07, color: '#1d4f91',
+          detalle: 'De aquí bajaría el agua del calentador solar al boiler.' },
+        { id: 'hid-muerto-1', nombre: 'Muerto de concreto', tipo: 'caja',
+          x1: 5.70, y1: 3.90, z1: 5.60, x2: 6.00, y2: 4.08, z2: 5.71, color: '#b9b3a8',
+          detalle: 'Base de tabique y cemento que sostiene la tubería sobre la azotea.' },
+        { id: 'hid-muerto-2', nombre: 'Muerto de concreto', tipo: 'caja',
+          x1: 5.05, y1: 4.05, z1: 5.60, x2: 5.25, y2: 4.40, z2: 5.71, color: '#b9b3a8',
+          detalle: 'Base de tabique y cemento que sostiene la tubería sobre la azotea.' },
+        { id: 'hid-llave-nariz-marca', nombre: 'Llave nariz', tipo: 'marcador',
+          x: 5.76, y: 16.48, z: 0.60, radio: 0.05, color: '#8a8f94',
+          detalle: 'Llave para manguera en la cochera.' }
+      ]
+    },
+
+    electrica: {
+      nombre: 'Instalación eléctrica',
+      color: '#d9a400',
+      lamina: 'IE-01, IE-02',
+      radioTubo: 0.014,   // el poliducto real mide ½" (13 mm); se dibuja un poco más grueso
+      vista: { camara: [15, 23, 10.5], objetivo: [3.0, 8.4, 2.6] },
+      descripcion: 'Poliducto naranja ahogado en losas y muros. La luz llega de CFE por una acometida ' +
+                   'subterránea a la mona del frente (medidor e interruptor de 30 A) y sigue enterrada hasta ' +
+                   'el centro de carga de la cocina, junto a la escalera. De ahí salen cuatro circuitos: ' +
+                   'C-1 y C-2 para el alumbrado de cada planta y C-3 y C-4 para los contactos. ' +
+                   'Elige un circuito abajo para ver solo ese.',
+      notas: 'El plano IE-01 solo dice qué se conecta con qué; los tramos por la losa se dibujaron en línea ' +
+             'recta y las bajadas, verticales dentro del muro. Las posiciones salen de las cotas de IE-02 y ' +
+             'del alzado de la cocina. IE-01 pone la subida a planta alta en el muro de la recámara 3; ' +
+             'aquí se dibujó sobre el centro de carga, como en IE-02.',
+      tituloGrupos: 'Circuitos (clic para ver solo uno)',
+      grupos: [
+        { id: 'alimentacion', nombre: 'Acometida, medidor y centro de carga', color: '#4a4f57',
+          detalle: 'Acometida subterránea, mona con medidor e interruptor de 1 × 30 A, y la alimentación ' +
+                   'enterrada hasta el centro de carga T-1 (5,975 W en total).' },
+        { id: 'C-1', nombre: 'C-1 · Alumbrado planta baja (10 A)', color: '#d9a400',
+          detalle: '9 luces y el timbre (900 W). Incluye los apagadores de escalera, que prenden la escalera ' +
+                   'desde los dos pisos.' },
+        { id: 'C-2', nombre: 'C-2 · Alumbrado planta alta (10 A)', color: '#f07c1a',
+          detalle: '7 luces (700 W): recámaras, baño, pasillo y escalera.' },
+        { id: 'C-3', nombre: 'C-3 · Contactos planta baja (25 A)', color: '#2a9d5c',
+          detalle: '15 contactos (2,625 W), con los de la cocina a la altura que marca el alzado.' },
+        { id: 'C-4', nombre: 'C-4 · Contactos planta alta (20 A)', color: '#8c5bd6',
+          detalle: '10 contactos (1,750 W).' },
+        { id: 'tv-tel', nombre: 'TV, teléfono y timbre', color: '#8d939b',
+          detalle: 'Salidas de TV y teléfono. El plano no dibuja sus ductos, solo pide dejarlos guiados con alambre.' }
+      ],
+      tubos: [
+        { id: 'ele-acometida', nombre: 'Acometida subterránea de CFE', grupo: 'alimentacion', diametro: '1¼"', color: '#4a4f57',
+          puntos: [ [5.55, 18.30, -0.40], [5.55, 17.00, -0.40], [5.55, 17.00, 1.80] ],
+          nota: 'Llega bajo la banqueta y sube por dentro de la mona hasta el medidor.' },
+        { id: 'ele-alimentacion', nombre: 'Alimentación del medidor al centro de carga', grupo: 'alimentacion', diametro: '1"', color: '#4a4f57',
+          puntos: [ [5.65, 16.95, 1.55], [5.65, 16.95, -0.30], [5.75, 16.80, -0.30], [5.75, 10.25, -0.30], [5.05, 10.05, -0.30], [5.05, 10.00, 0.08], [5.05, 7.85, 0.08], [4.95, 7.75, 0.08], [4.95, 7.75, 1.80] ],
+          nota: 'Del interruptor de la mona baja y corre enterrada bajo la cochera; entra bajo el piso del medio baño y la escalera y sube por el muro hasta el centro de carga.' },
+        { id: 'ele-subida-c2', nombre: 'Subida a planta alta (C-2)', grupo: 'C-2', diametro: '½"', color: '#f07c1a',
+          puntos: [ [4.86, 7.75, 2.20], [4.86, 7.75, 5.52] ],
+          nota: 'Sube del centro de carga por dentro del muro de la escalera hasta la losa de azotea.' },
+        { id: 'ele-subida-c4', nombre: 'Subida a planta alta (C-4)', grupo: 'C-4', diametro: '½"', color: '#8c5bd6',
+          puntos: [ [5.04, 7.75, 2.20], [5.04, 7.75, 5.47] ],
+          nota: 'Sube junto a la del alumbrado y reparte los contactos de arriba.' },
+        { id: 'ele-c1-cocina', nombre: 'C-1: centro de carga a luz de cocina', grupo: 'C-1', diametro: '½"', color: '#d9a400',
+          puntos: [ [4.90, 7.75, 2.20], [4.90, 7.75, 2.86], [4.38, 6.02, 2.86], [4.38, 6.02, 2.70] ],
+          nota: 'Sale del centro de carga por la losa del entrepiso.' },
+        { id: 'ele-c1-apa-cocina', nombre: 'C-1: luz de cocina a su apagador', grupo: 'C-1', diametro: '½"', color: '#d9a400',
+          puntos: [ [4.38, 6.02, 2.86], [3.38, 7.75, 2.86], [3.38, 7.75, 1.30] ],
+          nota: 'Baja por el muro de la escalera.' },
+        { id: 'ele-c1-comedor', nombre: 'C-1: luz de cocina a luz del comedor', grupo: 'C-1', diametro: '½"', color: '#d9a400',
+          puntos: [ [4.38, 6.02, 2.86], [1.60, 6.57, 2.86], [1.60, 6.57, 2.70] ],
+          nota: 'Por la losa del entrepiso.' },
+        { id: 'ele-c1-apa-comedor', nombre: 'C-1: luz del comedor a su apagador', grupo: 'C-1', diametro: '½"', color: '#d9a400',
+          puntos: [ [1.60, 6.57, 2.86], [3.14, 7.75, 2.86], [3.14, 7.75, 1.30] ],
+          nota: 'Baja junto al de la cocina.' },
+        { id: 'ele-c1-patio', nombre: 'C-1: luz de cocina a luz del patio', grupo: 'C-1', diametro: '½"', color: '#d9a400',
+          puntos: [ [4.38, 6.02, 2.86], [5.22, 4.12, 2.86], [5.22, 4.12, 2.70] ],
+          nota: 'La luz del patio queda bajo el volado de la recámara 3.' },
+        { id: 'ele-c1-apa-patio', nombre: 'C-1: luz del patio a su apagador', grupo: 'C-1', diametro: '½"', color: '#d9a400',
+          puntos: [ [5.22, 4.12, 2.86], [4.30, 4.43, 2.86], [4.30, 4.43, 1.30] ],
+          nota: 'Baja por el muro del fondo de la cocina.' },
+        { id: 'ele-c1-jardin', nombre: 'C-1: luz del patio a luz exterior', grupo: 'C-1', diametro: '½"', color: '#d9a400',
+          puntos: [ [5.22, 4.12, 2.86], [3.55, 4.12, 2.86], [3.55, 4.12, 2.70] ],
+          nota: 'Por la losa del volado.' },
+        { id: 'ele-c1-apa-terraza', nombre: 'C-1: luz exterior a su apagador', grupo: 'C-1', diametro: '½"', color: '#d9a400',
+          puntos: [ [3.55, 4.12, 2.86], [2.88, 4.12, 2.86], [2.88, 4.87, 2.86], [2.70, 4.87, 2.86], [2.70, 4.87, 1.30] ],
+          nota: 'Rodea la orilla de la losa y baja por el muro del comedor.' },
+        { id: 'ele-c1-arb-terraza', nombre: 'C-1: apagador al arbotante de la terraza', grupo: 'C-1', diametro: '½"', color: '#d9a400',
+          puntos: [ [2.70, 4.87, 2.86], [1.55, 4.87, 2.86], [1.55, 4.87, 2.62] ],
+          nota: 'Por la losa y baja un poco por el muro.' },
+        { id: 'ele-c1-sala', nombre: 'C-1: luz del comedor a luz de la sala', grupo: 'C-1', diametro: '½"', color: '#d9a400',
+          puntos: [ [1.60, 6.57, 2.86], [1.60, 9.75, 2.86], [1.60, 9.75, 2.70] ],
+          nota: 'Por la losa del entrepiso.' },
+        { id: 'ele-c1-apa-sala', nombre: 'C-1: luz de la sala a los apagadores de la entrada', grupo: 'C-1', diametro: '½"', color: '#d9a400',
+          puntos: [ [1.60, 9.75, 2.86], [2.85, 9.84, 2.86], [2.85, 9.84, 1.30] ],
+          nota: 'Baja por la punta del muro de la sala.' },
+        { id: 'ele-c1-arb-fachada', nombre: 'C-1: apagador al arbotante de fachada', grupo: 'C-1', diametro: '½"', color: '#d9a400',
+          puntos: [ [2.85, 9.84, 2.86], [2.85, 10.55, 2.86], [2.85, 10.55, 2.60] ],
+          nota: 'Baja por el muro de la sala que da a la cochera.' },
+        { id: 'ele-c1-medio-bano', nombre: 'C-1: apagadores de la entrada al medio baño', grupo: 'C-1', diametro: '½"', color: '#d9a400',
+          puntos: [ [2.85, 9.84, 2.86], [3.91, 9.97, 2.86], [4.45, 9.99, 2.86], [4.45, 9.99, 2.30] ],
+          nota: 'El medio baño queda bajo la escalera, así que va por la cadena de la fachada.' },
+        { id: 'ele-c1-apa-medio-bano', nombre: 'C-1: bajada al apagador del medio baño', grupo: 'C-1', diametro: '½"', color: '#d9a400',
+          puntos: [ [3.91, 9.97, 2.86], [3.91, 9.88, 2.86], [3.91, 9.88, 1.30] ],
+          nota: 'Baja por la esquina del medio baño.' },
+        { id: 'ele-c1-escalera', nombre: 'C-1: centro de carga al apagador de escalera', grupo: 'C-1', diametro: '½"', color: '#d9a400',
+          puntos: [ [4.90, 7.75, 2.86], [3.02, 7.75, 2.86], [3.02, 7.75, 1.30] ],
+          nota: 'Por la losa, pegado al muro de la escalera.' },
+        { id: 'ele-c1-arb-escalera', nombre: 'C-1: apagador de escalera al arbotante de abajo', grupo: 'C-1', diametro: '½"', color: '#d9a400',
+          puntos: [ [3.02, 7.75, 2.86], [5.94, 7.78, 2.86], [5.94, 8.80, 2.86], [5.94, 8.80, 2.40] ],
+          nota: 'Corre por la cadena del hueco de la escalera y baja por el muro de colindancia.' },
+        { id: 'ele-c1-viajeros', nombre: 'C-1: viajeros entre los dos apagadores de escalera', grupo: 'C-1', diametro: '½"', color: '#d9a400',
+          puntos: [ [3.02, 7.75, 2.86], [3.55, 9.99, 2.86], [3.55, 9.99, 4.00] ],
+          nota: 'Une el apagador de abajo con el de arriba para prender la escalera desde los dos pisos.' },
+        { id: 'ele-c1-chicharra', nombre: 'C-1: centro de carga a la chicharra', grupo: 'C-1', diametro: '½"', color: '#d9a400',
+          puntos: [ [4.90, 7.75, 2.86], [4.40, 7.75, 2.86], [4.40, 7.75, 2.50] ],
+          nota: 'Baja un poco por el muro de la escalera.' },
+        { id: 'ele-c3-cocina', nombre: 'C-3: contactos del muro de la cocina', grupo: 'C-3', diametro: '½"', color: '#2a9d5c',
+          puntos: [ [5.00, 7.75, 2.20], [5.00, 7.75, 2.82], [5.94, 7.30, 2.82], [5.94, 5.13, 2.82] ],
+          nota: 'Sale del centro de carga y corre por la losa sobre el muro de colindancia.' },
+        { id: 'ele-c3-baja-refri', nombre: 'C-3: bajada al contacto del refrigerador', grupo: 'C-3', diametro: '½"', color: '#2a9d5c',
+          puntos: [ [5.94, 7.30, 2.82], [5.94, 7.30, 1.40] ],
+          nota: 'Dentro del muro de colindancia.' },
+        { id: 'ele-c3-baja-trabajo', nombre: 'C-3: bajada al contacto del área de trabajo', grupo: 'C-3', diametro: '½"', color: '#2a9d5c',
+          puntos: [ [5.94, 6.43, 2.82], [5.94, 6.43, 1.40] ],
+          nota: 'Dentro del muro de colindancia.' },
+        { id: 'ele-c3-baja-estufa', nombre: 'C-3: bajada a campana y estufa', grupo: 'C-3', diametro: '½"', color: '#2a9d5c',
+          puntos: [ [5.94, 6.13, 2.82], [5.94, 6.13, 0.80] ],
+          nota: 'Una sola bajada alimenta el contacto de la campana y el de la estufa.' },
+        { id: 'ele-c3-baja-microondas', nombre: 'C-3: bajada al contacto del microondas', grupo: 'C-3', diametro: '½"', color: '#2a9d5c',
+          puntos: [ [5.94, 5.13, 2.82], [5.94, 5.13, 2.20] ],
+          nota: 'Dentro del muro de colindancia.' },
+        { id: 'ele-c3-lavadora', nombre: 'C-3: microondas al contacto de la lavadora', grupo: 'C-3', diametro: '½"', color: '#2a9d5c',
+          puntos: [ [5.94, 5.13, 2.82], [5.94, 4.52, 2.82], [5.94, 4.52, 1.35], [5.94, 3.11, 1.35] ],
+          nota: 'Baja en la esquina de la cocina y cruza por el muro hacia el patio de servicio.' },
+        { id: 'ele-c3-cocina-esc', nombre: 'C-3: centro de carga al contacto junto a los apagadores', grupo: 'C-3', diametro: '½"', color: '#2a9d5c',
+          puntos: [ [5.00, 7.75, 2.82], [3.65, 7.75, 2.82], [3.65, 7.75, 0.60] ],
+          nota: 'Por la losa y baja por el muro de la escalera.' },
+        { id: 'ele-c3-comedor', nombre: 'C-3: contactos del comedor', grupo: 'C-3', diametro: '½"', color: '#2a9d5c',
+          puntos: [ [3.65, 7.75, 2.82], [0.06, 6.40, 2.82], [0.06, 6.15, 2.82], [0.06, 6.15, 0.60] ],
+          nota: 'Cruza la losa del comedor y baja por el muro de colindancia.' },
+        { id: 'ele-c3-baja-comedor-2', nombre: 'C-3: bajada al segundo contacto del comedor', grupo: 'C-3', diametro: '½"', color: '#2a9d5c',
+          puntos: [ [0.06, 6.40, 2.82], [0.06, 6.40, 0.60] ],
+          nota: 'Dentro del muro de colindancia.' },
+        { id: 'ele-c3-sala', nombre: 'C-3: contactos de la sala', grupo: 'C-3', diametro: '½"', color: '#2a9d5c',
+          puntos: [ [0.06, 6.40, 2.82], [0.06, 11.15, 2.82], [2.85, 11.15, 2.82], [2.85, 9.95, 2.82] ],
+          nota: 'Rodea la sala por la losa, pegado a los muros.' },
+        { id: 'ele-c3-baja-sala-1', nombre: 'C-3: bajada a contacto de la sala', grupo: 'C-3', diametro: '½"', color: '#2a9d5c',
+          puntos: [ [0.06, 8.40, 2.82], [0.06, 8.40, 0.60] ],
+          nota: 'Dentro del muro.' },
+        { id: 'ele-c3-baja-sala-2', nombre: 'C-3: bajada a contacto de la sala', grupo: 'C-3', diametro: '½"', color: '#2a9d5c',
+          puntos: [ [0.06, 11.15, 2.82], [0.06, 11.15, 0.60] ],
+          nota: 'Dentro del muro.' },
+        { id: 'ele-c3-baja-sala-3', nombre: 'C-3: bajada a contacto de la sala', grupo: 'C-3', diametro: '½"', color: '#2a9d5c',
+          puntos: [ [2.85, 11.15, 2.82], [2.85, 11.15, 0.60] ],
+          nota: 'Dentro del muro.' },
+        { id: 'ele-c3-baja-sala-4', nombre: 'C-3: bajada a contacto de la sala', grupo: 'C-3', diametro: '½"', color: '#2a9d5c',
+          puntos: [ [2.85, 10.15, 2.82], [2.85, 10.15, 0.60] ],
+          nota: 'Dentro del muro.' },
+        { id: 'ele-c3-baja-sala-5', nombre: 'C-3: bajada a contacto de la sala', grupo: 'C-3', diametro: '½"', color: '#2a9d5c',
+          puntos: [ [2.85, 9.95, 2.82], [2.85, 9.95, 0.60] ],
+          nota: 'Dentro del muro.' },
+        { id: 'ele-c3-baja-fachada', nombre: 'C-3: bajada al contacto de la fachada', grupo: 'C-3', diametro: '½"', color: '#2a9d5c',
+          puntos: [ [2.85, 10.95, 2.82], [2.85, 10.95, 0.40] ],
+          nota: 'Dentro del muro.' },
+        { id: 'ele-c2-bano', nombre: 'C-2: subida a la luz del baño', grupo: 'C-2', diametro: '½"', color: '#f07c1a',
+          puntos: [ [4.86, 7.75, 5.52], [4.85, 7.15, 5.52], [4.85, 7.15, 5.40] ],
+          nota: 'Por la losa de azotea.' },
+        { id: 'ele-c2-apa-bano', nombre: 'C-2: luz del baño a sus apagadores', grupo: 'C-2', diametro: '½"', color: '#f07c1a',
+          puntos: [ [4.85, 7.15, 5.52], [3.83, 6.85, 5.52], [3.83, 6.85, 4.00] ],
+          nota: 'Baja por el muro del baño junto a la puerta.' },
+        { id: 'ele-c2-arb-espejo', nombre: 'C-2: apagadores al arbotante del lavabo', grupo: 'C-2', diametro: '½"', color: '#f07c1a',
+          puntos: [ [3.83, 6.85, 5.52], [4.25, 6.53, 5.52], [4.25, 6.53, 5.00] ],
+          nota: 'Baja un poco por el muro del lavabo.' },
+        { id: 'ele-c2-rec3', nombre: 'C-2: luz del baño a luz de la recámara 3', grupo: 'C-2', diametro: '½"', color: '#f07c1a',
+          puntos: [ [4.85, 7.15, 5.52], [4.45, 5.23, 5.52], [4.45, 5.23, 5.40] ],
+          nota: 'Por la losa de azotea.' },
+        { id: 'ele-c2-apa-rec3', nombre: 'C-2: luz de la recámara 3 a su apagador', grupo: 'C-2', diametro: '½"', color: '#f07c1a',
+          puntos: [ [4.45, 5.23, 5.52], [3.78, 6.53, 5.52], [3.78, 6.53, 4.00] ],
+          nota: 'Baja por el muro junto a la puerta.' },
+        { id: 'ele-c2-pasillo', nombre: 'C-2: subida a la luz del pasillo', grupo: 'C-2', diametro: '½"', color: '#f07c1a',
+          puntos: [ [4.86, 7.75, 5.52], [3.38, 8.05, 5.52], [3.38, 8.05, 5.40] ],
+          nota: 'Por la losa de azotea, sobre el hueco de la escalera.' },
+        { id: 'ele-c2-apa-pasillo', nombre: 'C-2: luz del pasillo a su apagador', grupo: 'C-2', diametro: '½"', color: '#f07c1a',
+          puntos: [ [3.38, 8.05, 5.52], [3.30, 9.99, 5.52], [3.30, 9.99, 4.00] ],
+          nota: 'Baja por el muro de la fachada.' },
+        { id: 'ele-c2-arb-escalera', nombre: 'C-2: apagador de escalera al arbotante de arriba', grupo: 'C-2', diametro: '½"', color: '#f07c1a',
+          puntos: [ [3.55, 9.99, 4.00], [3.55, 9.99, 5.52], [5.94, 9.00, 5.52], [5.94, 9.00, 5.00] ],
+          nota: 'Sube del apagador a la losa y baja por el muro de colindancia.' },
+        { id: 'ele-c2-rec1', nombre: 'C-2: luz del pasillo a la recámara principal', grupo: 'C-2', diametro: '½"', color: '#f07c1a',
+          puntos: [ [3.38, 8.05, 5.52], [1.42, 6.46, 5.52], [1.42, 6.46, 5.40] ],
+          nota: 'Por la losa de azotea.' },
+        { id: 'ele-c2-apa-rec1', nombre: 'C-2: luz de la recámara principal a su apagador', grupo: 'C-2', diametro: '½"', color: '#f07c1a',
+          puntos: [ [1.42, 6.46, 5.52], [2.85, 7.07, 5.52], [2.85, 7.07, 4.00] ],
+          nota: 'Baja por el muro del pasillo.' },
+        { id: 'ele-c2-rec2', nombre: 'C-2: luz del pasillo a la recámara 2', grupo: 'C-2', diametro: '½"', color: '#f07c1a',
+          puntos: [ [3.38, 8.05, 5.52], [1.44, 10.00, 5.52], [1.44, 10.00, 5.40] ],
+          nota: 'Por la losa de azotea.' },
+        { id: 'ele-c2-apa-rec2', nombre: 'C-2: luz de la recámara 2 a su apagador', grupo: 'C-2', diametro: '½"', color: '#f07c1a',
+          puntos: [ [1.44, 10.00, 5.52], [2.85, 9.30, 5.52], [2.85, 9.30, 4.00] ],
+          nota: 'Baja por el muro del pasillo.' },
+        { id: 'ele-c4-bano', nombre: 'C-4: subida al contacto del baño', grupo: 'C-4', diametro: '½"', color: '#8c5bd6',
+          puntos: [ [5.04, 7.75, 5.47], [3.83, 6.66, 5.47], [3.83, 6.66, 4.10] ],
+          nota: 'Por la losa y baja por el muro del baño.' },
+        { id: 'ele-c4-rec3', nombre: 'C-4: contactos de la recámara 3', grupo: 'C-4', diametro: '½"', color: '#8c5bd6',
+          puntos: [ [5.04, 7.75, 5.47], [4.05, 6.53, 5.47], [4.96, 3.91, 5.47], [3.35, 3.91, 5.47], [3.35, 3.91, 3.30] ],
+          nota: 'Por la losa de azotea; baja por el muro del fondo, debajo de la ventana.' },
+        { id: 'ele-c4-baja-rec3-1', nombre: 'C-4: bajada a contacto de la recámara 3', grupo: 'C-4', diametro: '½"', color: '#8c5bd6',
+          puntos: [ [4.05, 6.53, 5.47], [4.05, 6.53, 3.30] ],
+          nota: 'Dentro del muro del baño.' },
+        { id: 'ele-c4-baja-rec3-2', nombre: 'C-4: bajada a contacto de la recámara 3', grupo: 'C-4', diametro: '½"', color: '#8c5bd6',
+          puntos: [ [4.96, 3.91, 5.47], [4.96, 3.91, 3.30] ],
+          nota: 'Dentro del muro del fondo.' },
+        { id: 'ele-c4-recamaras', nombre: 'C-4: contactos de las recámaras 1 y 2', grupo: 'C-4', diametro: '½"', color: '#8c5bd6',
+          puntos: [ [5.04, 7.75, 5.47], [2.85, 5.92, 5.47], [0.06, 5.28, 5.47], [0.06, 11.63, 5.47], [0.06, 11.63, 3.30] ],
+          nota: 'Cruza la losa hasta el muro de colindancia izquierdo y lo recorre por dentro de la losa.' },
+        { id: 'ele-c4-baja-rec1-1', nombre: 'C-4: bajada a contacto de recámara', grupo: 'C-4', diametro: '½"', color: '#8c5bd6',
+          puntos: [ [2.85, 5.92, 5.47], [2.85, 5.92, 3.30] ],
+          nota: 'Dentro del muro.' },
+        { id: 'ele-c4-baja-rec1-2', nombre: 'C-4: bajada a contacto de recámara', grupo: 'C-4', diametro: '½"', color: '#8c5bd6',
+          puntos: [ [0.06, 5.28, 5.47], [0.06, 5.28, 3.30] ],
+          nota: 'Dentro del muro.' },
+        { id: 'ele-c4-baja-rec1-3', nombre: 'C-4: bajada a contacto de recámara', grupo: 'C-4', diametro: '½"', color: '#8c5bd6',
+          puntos: [ [0.06, 7.18, 5.47], [0.06, 7.18, 3.30] ],
+          nota: 'Dentro del muro.' },
+        { id: 'ele-c4-baja-rec2-1', nombre: 'C-4: bajada a contacto de recámara', grupo: 'C-4', diametro: '½"', color: '#8c5bd6',
+          puntos: [ [0.06, 9.19, 5.47], [0.06, 9.19, 3.30] ],
+          nota: 'Dentro del muro.' },
+        { id: 'ele-c4-rec2-3', nombre: 'C-4: contacto de la recámara 2 junto al pasillo', grupo: 'C-4', diametro: '½"', color: '#8c5bd6',
+          puntos: [ [0.06, 9.19, 5.47], [2.85, 10.00, 5.47], [2.85, 10.00, 3.30] ],
+          nota: 'Por la losa y baja por el muro del pasillo.' }
+      ],
+      equipos: [
+        { id: 'ele-mona', nombre: 'Mona prefabricada de concreto', grupo: 'alimentacion', tipo: 'caja',
+          x1: 5.45, y1: 16.88, z1: 0.00, x2: 5.75, y2: 17.13, z2: 2.20, color: '#bdb7ab',
+          detalle: 'Poste de concreto de 30 × 25 cm y 2.20 m de alto, anclado en un dado de 40 × 40 cm. Lleva el medidor al frente, el botón del timbre y el interruptor principal atrás. Incluye tierra física (varilla copperweld).' },
+        { id: 'ele-medidor', nombre: 'Medidor de luz (CFE)', grupo: 'alimentacion', tipo: 'caja',
+          x1: 5.50, y1: 17.13, z1: 1.65, x2: 5.70, y2: 17.22, z2: 1.95, color: '#8f99a3',
+          detalle: 'A 1.80 m del piso, en la cara de la mona que da a la calle.' },
+        { id: 'ele-interruptor', nombre: 'Interruptor principal 1 × 30 A', grupo: 'alimentacion', tipo: 'caja',
+          x1: 5.53, y1: 16.82, z1: 1.45, x2: 5.67, y2: 16.88, z2: 1.65, color: '#4a4f57',
+          detalle: 'En la cara de atrás de la mona, a 1.55 m. Protege toda la casa (carga total 5,975 W).' },
+        { id: 'ele-boton-timbre', nombre: 'Botón del timbre', grupo: 'tv-tel', tipo: 'caja',
+          x1: 5.57, y1: 17.13, z1: 1.46, x2: 5.63, y2: 17.16, z2: 1.54, color: '#c0392b',
+          detalle: 'En la mona, a 1.50 m del piso. Suena en la chicharra de la cocina (circuito C-1).' },
+        { id: 'ele-centro-carga', nombre: 'Centro de carga (tablero T-1)', grupo: 'alimentacion', tipo: 'caja',
+          x1: 4.80, y1: 7.62, z1: 1.80, x2: 5.10, y2: 7.69, z2: 2.20, color: '#4a4f57',
+          detalle: 'En la cocina, junto a la escalera, con el centro a 1.80 m del piso. Pastillas: C-1 y C-2 de 1 × 10 A, C-3 de 1 × 25 A, C-4 de 1 × 20 A y C-5 de reserva.' },
+        { id: 'ele-luz-cocina', nombre: 'Luz de la cocina (7)', grupo: 'C-1', tipo: 'cilindro',
+          x: 4.38, y: 6.02, z1: 2.66, z2: 2.70, radio: 0.11, color: '#ffd23f',
+          detalle: 'Salida de cielo (foco o lámpara) · circuito C-1.' },
+        { id: 'ele-luz-comedor', nombre: 'Luz del comedor (4)', grupo: 'C-1', tipo: 'cilindro',
+          x: 1.60, y: 6.57, z1: 2.66, z2: 2.70, radio: 0.11, color: '#ffd23f',
+          detalle: 'Salida de cielo (foco o lámpara) · circuito C-1.' },
+        { id: 'ele-luz-sala', nombre: 'Luz de la sala (3)', grupo: 'C-1', tipo: 'cilindro',
+          x: 1.60, y: 9.75, z1: 2.66, z2: 2.70, radio: 0.11, color: '#ffd23f',
+          detalle: 'Salida de cielo (foco o lámpara) · circuito C-1.' },
+        { id: 'ele-luz-patio', nombre: 'Luz del patio de servicio (6)', grupo: 'C-1', tipo: 'cilindro',
+          x: 5.22, y: 4.12, z1: 2.66, z2: 2.70, radio: 0.11, color: '#ffd23f',
+          detalle: 'Salida de cielo (foco o lámpara) · circuito C-1.' },
+        { id: 'ele-luz-jardin', nombre: 'Luz exterior junto a la cocina (5)', grupo: 'C-1', tipo: 'cilindro',
+          x: 3.55, y: 4.12, z1: 2.66, z2: 2.70, radio: 0.11, color: '#ffd23f',
+          detalle: 'Salida de cielo (foco o lámpara) · circuito C-1.' },
+        { id: 'ele-apa-cocina', nombre: 'Apagador de la cocina (7)', grupo: 'C-1', tipo: 'caja',
+          x1: 3.34, y1: 7.67, z1: 1.25, x2: 3.42, y2: 7.69, z2: 1.35, color: '#2b2f36',
+          detalle: 'Apagador sencillo a 1.10 m · circuito C-1.' },
+        { id: 'ele-apa-comedor', nombre: 'Apagador del comedor (4)', grupo: 'C-1', tipo: 'caja',
+          x1: 3.10, y1: 7.67, z1: 1.25, x2: 3.18, y2: 7.69, z2: 1.35, color: '#2b2f36',
+          detalle: 'Apagador sencillo a 1.10 m · circuito C-1.' },
+        { id: 'ele-apa-patio', nombre: 'Apagador del patio (6)', grupo: 'C-1', tipo: 'caja',
+          x1: 4.26, y1: 4.49, z1: 1.25, x2: 4.33, y2: 4.51, z2: 1.35, color: '#2b2f36',
+          detalle: 'Apagador sencillo a 1.10 m, junto a la puerta del patio · circuito C-1.' },
+        { id: 'ele-apa-terraza', nombre: 'Apagador de terraza y luz exterior (5)', grupo: 'C-1', tipo: 'caja',
+          x1: 2.67, y1: 4.93, z1: 1.25, x2: 2.74, y2: 4.96, z2: 1.35, color: '#2b2f36',
+          detalle: 'Apagador doble a 1.10 m, junto al cancel del comedor · circuito C-1.' },
+        { id: 'ele-arb-terraza', nombre: 'Arbotante de la terraza (5)', grupo: 'C-1', tipo: 'marcador',
+          x: 1.55, y: 4.77, z: 2.62, radio: 0.06, color: '#ffd23f',
+          detalle: 'Arbotante de intemperie sobre el cancel del comedor. El plano pide 2.60 m, pero ahí ya está la losa; se dibujó justo debajo de ella · circuito C-1.' },
+        { id: 'ele-apa-sala', nombre: 'Apagador de la sala (3)', grupo: 'C-1', tipo: 'caja',
+          x1: 2.91, y1: 9.74, z1: 1.25, x2: 2.94, y2: 9.81, z2: 1.35, color: '#2b2f36',
+          detalle: 'Apagador a 1.10 m junto a la puerta de entrada · circuito C-1.' },
+        { id: 'ele-apa-fachada', nombre: 'Apagador del arbotante de fachada (2)', grupo: 'C-1', tipo: 'caja',
+          x1: 2.91, y1: 9.87, z1: 1.25, x2: 2.94, y2: 9.94, z2: 1.35, color: '#2b2f36',
+          detalle: 'Apagador a 1.10 m junto a la puerta de entrada · circuito C-1.' },
+        { id: 'ele-arb-fachada', nombre: 'Arbotante de la fachada (2)', grupo: 'C-1', tipo: 'marcador',
+          x: 2.95, y: 10.55, z: 2.60, radio: 0.06, color: '#ffd23f',
+          detalle: 'Arbotante de intemperie en la fachada, hacia la cochera, a 2.60 m · circuito C-1.' },
+        { id: 'ele-arb-medio-bano', nombre: 'Arbotante del medio baño (1)', grupo: 'C-1', tipo: 'marcador',
+          x: 4.45, y: 9.89, z: 2.30, radio: 0.06, color: '#ffd23f',
+          detalle: 'Arbotante interior a 2.10 m del piso · circuito C-1.' },
+        { id: 'ele-apa-medio-bano', nombre: 'Apagador del medio baño (1)', grupo: 'C-1', tipo: 'caja',
+          x1: 3.97, y1: 9.85, z1: 1.25, x2: 4.00, y2: 9.92, z2: 1.35, color: '#2b2f36',
+          detalle: 'Apagador sencillo a 1.10 m · circuito C-1.' },
+        { id: 'ele-apa-escalera-pb', nombre: 'Apagador de escalera abajo (8)', grupo: 'C-1', tipo: 'caja',
+          x1: 2.98, y1: 7.81, z1: 1.25, x2: 3.06, y2: 7.83, z2: 1.35, color: '#2b2f36',
+          detalle: 'Apagador de escalera (de tres vías) a 1.10 m, al pie de la escalera · circuito C-1.' },
+        { id: 'ele-arb-escalera-pb', nombre: 'Arbotante de la escalera, abajo (8)', grupo: 'C-1', tipo: 'marcador',
+          x: 5.84, y: 8.80, z: 2.40, radio: 0.06, color: '#ffd23f',
+          detalle: 'Arbotante interior en el muro de colindancia, sobre el descanso · circuito C-1.' },
+        { id: 'ele-chicharra', nombre: 'Chicharra del timbre', grupo: 'C-1', tipo: 'caja',
+          x1: 4.37, y1: 7.67, z1: 2.44, x2: 4.44, y2: 7.69, z2: 2.56, color: '#2b2f36',
+          detalle: 'Chicharra (bocina) del timbre a 2.30 m · circuito C-1.' },
+        { id: 'ele-con-refri', nombre: 'Contacto del refrigerador', grupo: 'C-3', tipo: 'caja',
+          x1: 5.86, y1: 7.26, z1: 1.34, x2: 5.88, y2: 7.33, z2: 1.45, color: '#2a9d5c',
+          detalle: 'Contacto a 1.20 m · circuito C-3.' },
+        { id: 'ele-con-trabajo', nombre: 'Contacto del área de trabajo', grupo: 'C-3', tipo: 'caja',
+          x1: 5.86, y1: 6.39, z1: 1.34, x2: 5.88, y2: 6.46, z2: 1.45, color: '#2a9d5c',
+          detalle: 'Contacto a 1.20 m · circuito C-3.' },
+        { id: 'ele-con-campana', nombre: 'Contacto de la campana', grupo: 'C-3', tipo: 'caja',
+          x1: 5.86, y1: 6.09, z1: 2.15, x2: 5.88, y2: 6.17, z2: 2.26, color: '#2a9d5c',
+          detalle: 'Contacto sencillo a 2.00 m · circuito C-3.' },
+        { id: 'ele-con-estufa', nombre: 'Contacto de la estufa', grupo: 'C-3', tipo: 'caja',
+          x1: 5.86, y1: 6.09, z1: 0.74, x2: 5.88, y2: 6.17, z2: 0.86, color: '#2a9d5c',
+          detalle: 'Contacto sencillo a 0.60 m · circuito C-3.' },
+        { id: 'ele-con-microondas', nombre: 'Contacto del microondas', grupo: 'C-3', tipo: 'caja',
+          x1: 5.86, y1: 5.09, z1: 2.15, x2: 5.88, y2: 5.17, z2: 2.26, color: '#2a9d5c',
+          detalle: 'Contacto sencillo a 2.00 m · circuito C-3.' },
+        { id: 'ele-con-lavadora', nombre: 'Contacto de intemperie de la lavadora', grupo: 'C-3', tipo: 'caja',
+          x1: 5.86, y1: 3.07, z1: 1.30, x2: 5.88, y2: 3.15, z2: 1.41, color: '#2a9d5c',
+          detalle: 'Contacto de intemperie a 1.20 m del piso del patio · circuito C-3.' },
+        { id: 'ele-con-cocina-esc', nombre: 'Contacto de la cocina (muro de la escalera)', grupo: 'C-3', tipo: 'caja',
+          x1: 3.61, y1: 7.67, z1: 0.54, x2: 3.69, y2: 7.69, z2: 0.66, color: '#2a9d5c',
+          detalle: 'Contacto doble a 0.40 m · circuito C-3.' },
+        { id: 'ele-con-comedor-1', nombre: 'Contacto del comedor', grupo: 'C-3', tipo: 'caja',
+          x1: 0.12, y1: 6.12, z1: 0.54, x2: 0.14, y2: 6.19, z2: 0.66, color: '#2a9d5c',
+          detalle: 'Contacto doble a 0.40 m · circuito C-3.' },
+        { id: 'ele-con-comedor-2', nombre: 'Contacto del comedor', grupo: 'C-3', tipo: 'caja',
+          x1: 0.12, y1: 6.37, z1: 0.54, x2: 0.14, y2: 6.44, z2: 0.66, color: '#2a9d5c',
+          detalle: 'Contacto doble a 0.40 m · circuito C-3.' },
+        { id: 'ele-con-sala-1', nombre: 'Contacto de la sala', grupo: 'C-3', tipo: 'caja',
+          x1: 0.12, y1: 8.37, z1: 0.54, x2: 0.14, y2: 8.44, z2: 0.66, color: '#2a9d5c',
+          detalle: 'Contacto doble a 0.40 m · circuito C-3.' },
+        { id: 'ele-con-sala-2', nombre: 'Contacto de la sala', grupo: 'C-3', tipo: 'caja',
+          x1: 0.12, y1: 11.12, z1: 0.54, x2: 0.14, y2: 11.19, z2: 0.66, color: '#2a9d5c',
+          detalle: 'Contacto doble a 0.40 m · circuito C-3.' },
+        { id: 'ele-con-sala-3', nombre: 'Contacto de la sala', grupo: 'C-3', tipo: 'caja',
+          x1: 2.77, y1: 11.12, z1: 0.54, x2: 2.79, y2: 11.19, z2: 0.66, color: '#2a9d5c',
+          detalle: 'Contacto doble a 0.40 m · circuito C-3.' },
+        { id: 'ele-con-sala-4', nombre: 'Contacto de la sala', grupo: 'C-3', tipo: 'caja',
+          x1: 2.77, y1: 10.12, z1: 0.54, x2: 2.79, y2: 10.19, z2: 0.66, color: '#2a9d5c',
+          detalle: 'Contacto doble a 0.40 m · circuito C-3.' },
+        { id: 'ele-con-sala-5', nombre: 'Contacto de la sala', grupo: 'C-3', tipo: 'caja',
+          x1: 2.77, y1: 9.91, z1: 0.54, x2: 2.79, y2: 9.98, z2: 0.66, color: '#2a9d5c',
+          detalle: 'Contacto doble a 0.40 m · circuito C-3.' },
+        { id: 'ele-con-fachada', nombre: 'Contacto de intemperie de la fachada', grupo: 'C-3', tipo: 'caja',
+          x1: 2.91, y1: 10.91, z1: 0.35, x2: 2.94, y2: 10.98, z2: 0.46, color: '#2a9d5c',
+          detalle: 'Contacto de intemperie a 0.40 m, hacia la cochera · circuito C-3.' },
+        { id: 'ele-luz-bano', nombre: 'Luz del baño (12)', grupo: 'C-2', tipo: 'cilindro',
+          x: 4.85, y: 7.15, z1: 5.36, z2: 5.40, radio: 0.11, color: '#ffd23f',
+          detalle: 'Salida de cielo (foco o lámpara) · circuito C-2.' },
+        { id: 'ele-luz-rec3', nombre: 'Luz de la recámara 3 (9)', grupo: 'C-2', tipo: 'cilindro',
+          x: 4.45, y: 5.23, z1: 5.36, z2: 5.40, radio: 0.11, color: '#ffd23f',
+          detalle: 'Salida de cielo (foco o lámpara) · circuito C-2.' },
+        { id: 'ele-luz-pasillo', nombre: 'Luz del pasillo', grupo: 'C-2', tipo: 'cilindro',
+          x: 3.38, y: 8.05, z1: 5.36, z2: 5.40, radio: 0.11, color: '#ffd23f',
+          detalle: 'Salida de cielo (foco o lámpara) · circuito C-2.' },
+        { id: 'ele-luz-rec1', nombre: 'Luz de la recámara principal (10)', grupo: 'C-2', tipo: 'cilindro',
+          x: 1.42, y: 6.46, z1: 5.36, z2: 5.40, radio: 0.11, color: '#ffd23f',
+          detalle: 'Salida de cielo (foco o lámpara) · circuito C-2.' },
+        { id: 'ele-luz-rec2', nombre: 'Luz de la recámara 2 (11)', grupo: 'C-2', tipo: 'cilindro',
+          x: 1.44, y: 10.00, z1: 5.36, z2: 5.40, radio: 0.11, color: '#ffd23f',
+          detalle: 'Salida de cielo (foco o lámpara) · circuito C-2.' },
+        { id: 'ele-apa-bano', nombre: 'Apagador de la luz del baño (12)', grupo: 'C-2', tipo: 'caja',
+          x1: 3.89, y1: 6.76, z1: 3.94, x2: 3.92, y2: 6.83, z2: 4.05, color: '#2b2f36',
+          detalle: 'Apagador a 1.10 m · circuito C-2.' },
+        { id: 'ele-apa-espejo', nombre: 'Apagador del arbotante del espejo (13)', grupo: 'C-2', tipo: 'caja',
+          x1: 3.89, y1: 6.87, z1: 3.94, x2: 3.92, y2: 6.94, z2: 4.05, color: '#2b2f36',
+          detalle: 'Apagador a 1.10 m · circuito C-2.' },
+        { id: 'ele-arb-espejo', nombre: 'Arbotante sobre el lavabo (13)', grupo: 'C-2', tipo: 'marcador',
+          x: 4.25, y: 6.63, z: 5.00, radio: 0.06, color: '#ffd23f',
+          detalle: 'Arbotante interior a 2.10 m, sobre el espejo del lavabo · circuito C-2.' },
+        { id: 'ele-apa-rec3', nombre: 'Apagador de la recámara 3 (9)', grupo: 'C-2', tipo: 'caja',
+          x1: 3.74, y1: 6.45, z1: 3.94, x2: 3.81, y2: 6.47, z2: 4.05, color: '#2b2f36',
+          detalle: 'Apagador sencillo a 1.10 m, junto a la puerta · circuito C-2.' },
+        { id: 'ele-apa-pasillo', nombre: 'Apagador del pasillo', grupo: 'C-2', tipo: 'caja',
+          x1: 3.26, y1: 9.90, z1: 3.94, x2: 3.33, y2: 9.93, z2: 4.05, color: '#2b2f36',
+          detalle: 'Apagador sencillo a 1.10 m · circuito C-2.' },
+        { id: 'ele-apa-escalera-pa', nombre: 'Apagador de escalera arriba (8)', grupo: 'C-2', tipo: 'caja',
+          x1: 3.51, y1: 9.90, z1: 3.94, x2: 3.58, y2: 9.93, z2: 4.05, color: '#2b2f36',
+          detalle: 'Apagador de escalera (de tres vías) a 1.10 m, al llegar arriba · circuito C-2.' },
+        { id: 'ele-arb-escalera-pa', nombre: 'Arbotante de la escalera, arriba (8)', grupo: 'C-2', tipo: 'marcador',
+          x: 5.84, y: 9.00, z: 5.00, radio: 0.06, color: '#ffd23f',
+          detalle: 'Arbotante interior a 2.10 m del piso de planta alta · circuito C-2.' },
+        { id: 'ele-apa-rec1', nombre: 'Apagador de la recámara principal (10)', grupo: 'C-2', tipo: 'caja',
+          x1: 2.77, y1: 7.04, z1: 3.94, x2: 2.79, y2: 7.11, z2: 4.05, color: '#2b2f36',
+          detalle: 'Apagador sencillo a 1.10 m, junto a la puerta · circuito C-2.' },
+        { id: 'ele-apa-rec2', nombre: 'Apagador de la recámara 2 (11)', grupo: 'C-2', tipo: 'caja',
+          x1: 2.77, y1: 9.27, z1: 3.94, x2: 2.79, y2: 9.34, z2: 4.05, color: '#2b2f36',
+          detalle: 'Apagador sencillo a 1.10 m, junto a la puerta · circuito C-2.' },
+        { id: 'ele-con-bano', nombre: 'Contacto del baño', grupo: 'C-4', tipo: 'caja',
+          x1: 3.89, y1: 6.62, z1: 4.04, x2: 3.92, y2: 6.70, z2: 4.15, color: '#8c5bd6',
+          detalle: 'Contacto a 1.20 m · circuito C-4.' },
+        { id: 'ele-con-rec3-1', nombre: 'Contacto de la recámara 3', grupo: 'C-4', tipo: 'caja',
+          x1: 4.01, y1: 6.45, z1: 3.24, x2: 4.08, y2: 6.47, z2: 3.35, color: '#8c5bd6',
+          detalle: 'Contacto doble a 0.40 m · circuito C-4.' },
+        { id: 'ele-con-rec3-2', nombre: 'Contacto de la recámara 3', grupo: 'C-4', tipo: 'caja',
+          x1: 4.92, y1: 3.97, z1: 3.24, x2: 5.00, y2: 4.00, z2: 3.35, color: '#8c5bd6',
+          detalle: 'Contacto doble a 0.40 m · circuito C-4.' },
+        { id: 'ele-con-rec3-3', nombre: 'Contacto de la recámara 3', grupo: 'C-4', tipo: 'caja',
+          x1: 3.31, y1: 3.97, z1: 3.24, x2: 3.39, y2: 4.00, z2: 3.35, color: '#8c5bd6',
+          detalle: 'Contacto doble a 0.40 m · circuito C-4.' },
+        { id: 'ele-con-rec1-1', nombre: 'Contacto de la recámara principal', grupo: 'C-4', tipo: 'caja',
+          x1: 2.77, y1: 5.88, z1: 3.24, x2: 2.79, y2: 5.96, z2: 3.35, color: '#8c5bd6',
+          detalle: 'Contacto doble a 0.40 m · circuito C-4.' },
+        { id: 'ele-con-rec1-2', nombre: 'Contacto de la recámara principal', grupo: 'C-4', tipo: 'caja',
+          x1: 0.12, y1: 5.25, z1: 3.24, x2: 0.14, y2: 5.32, z2: 3.35, color: '#8c5bd6',
+          detalle: 'Contacto doble a 0.40 m · circuito C-4.' },
+        { id: 'ele-con-rec1-3', nombre: 'Contacto de la recámara principal', grupo: 'C-4', tipo: 'caja',
+          x1: 0.12, y1: 7.14, z1: 3.24, x2: 0.14, y2: 7.21, z2: 3.35, color: '#8c5bd6',
+          detalle: 'Contacto doble a 0.40 m · circuito C-4.' },
+        { id: 'ele-con-rec2-1', nombre: 'Contacto de la recámara 2', grupo: 'C-4', tipo: 'caja',
+          x1: 0.12, y1: 9.15, z1: 3.24, x2: 0.14, y2: 9.22, z2: 3.35, color: '#8c5bd6',
+          detalle: 'Contacto doble a 0.40 m · circuito C-4.' },
+        { id: 'ele-con-rec2-2', nombre: 'Contacto de la recámara 2', grupo: 'C-4', tipo: 'caja',
+          x1: 0.12, y1: 11.60, z1: 3.24, x2: 0.14, y2: 11.67, z2: 3.35, color: '#8c5bd6',
+          detalle: 'Contacto doble a 0.40 m · circuito C-4.' },
+        { id: 'ele-con-rec2-3', nombre: 'Contacto de la recámara 2', grupo: 'C-4', tipo: 'caja',
+          x1: 2.77, y1: 9.96, z1: 3.24, x2: 2.79, y2: 10.04, z2: 3.35, color: '#8c5bd6',
+          detalle: 'Contacto doble a 0.40 m · circuito C-4.' },
+        { id: 'ele-tv-sala', nombre: 'Salida de TV (sala)', grupo: 'tv-tel', tipo: 'caja',
+          x1: 2.77, y1: 10.51, z1: 0.55, x2: 2.79, y2: 10.60, z2: 0.65, color: '#8d939b',
+          detalle: 'Salida para TV a 0.40 m. Su ducto se deja guiado con alambre galvanizado.' },
+        { id: 'ele-tel-sala', nombre: 'Salida de teléfono (sala)', grupo: 'tv-tel', tipo: 'caja',
+          x1: 0.12, y1: 8.11, z1: 0.55, x2: 0.14, y2: 8.20, z2: 0.65, color: '#8d939b',
+          detalle: 'Salida para teléfono a 0.40 m. Su ducto se deja guiado con alambre galvanizado.' },
+        { id: 'ele-tv-rec1', nombre: 'Salida de TV (recámara principal)', grupo: 'tv-tel', tipo: 'caja',
+          x1: 2.77, y1: 6.12, z1: 3.25, x2: 2.79, y2: 6.21, z2: 3.34, color: '#8d939b',
+          detalle: 'Salida para TV a 0.40 m. Su ducto se deja guiado con alambre galvanizado.' },
+        { id: 'ele-tel-rec1', nombre: 'Salida de teléfono (recámara principal)', grupo: 'tv-tel', tipo: 'caja',
+          x1: 0.12, y1: 5.50, z1: 3.25, x2: 0.14, y2: 5.59, z2: 3.34, color: '#8d939b',
+          detalle: 'Salida para teléfono a 0.40 m. Su ducto se deja guiado con alambre galvanizado.' },
+        { id: 'ele-tv-rec3', nombre: 'Salida de TV (recámara 3)', grupo: 'tv-tel', tipo: 'caja',
+          x1: 4.30, y1: 6.45, z1: 3.25, x2: 4.39, y2: 6.47, z2: 3.34, color: '#8d939b',
+          detalle: 'Salida para TV a 0.40 m. Su ducto se deja guiado con alambre galvanizado.' },
+        { id: 'ele-tv-rec2', nombre: 'Salida de TV (recámara 2)', grupo: 'tv-tel', tipo: 'caja',
+          x1: 2.77, y1: 10.32, z1: 3.25, x2: 2.79, y2: 10.41, z2: 3.34, color: '#8d939b',
+          detalle: 'Salida para TV a 0.40 m. Su ducto se deja guiado con alambre galvanizado.' },
+        { id: 'ele-tel-rec2', nombre: 'Salida de teléfono (recámara 2)', grupo: 'tv-tel', tipo: 'caja',
+          x1: 0.12, y1: 10.28, z1: 3.25, x2: 0.14, y2: 10.37, z2: 3.34, color: '#8d939b',
+          detalle: 'Salida para teléfono a 0.40 m. Su ducto se deja guiado con alambre galvanizado.' }
+      ]
+    },
+
+    // ---------------------------------------------------------------
+    // ESTRUCTURA (ES-01, ES-02, ES-03)
+    // Equipos tipo 'cajas': varias piezas [x1, y1, z1, x2, y2, z2] que forman un solo elemento.
+    // Equipos tipo 'varillas': varillas verticales [x, y, z de abajo, z de arriba].
+    // ---------------------------------------------------------------
+    estructura: {
+      color: '#8f969e',
+      lamina: 'ES-01, ES-02, ES-03',
+      radioTubo: 0.012,
+      vista: { camara: [14.5, 22.5, 11.0], objetivo: [3.0, 8.0, 2.3] },
+      descripcion: 'Muros de block de 12 cm con refuerzo interior (varillas en los huecos del block), ' +
+                   'sobre una losa de cimentación con contratrabes. Las losas de entrepiso y azotea ' +
+                   'son de vigueta y bovedilla con capa de compresión, amarradas con armex perimetral. ' +
+                   'Elige una parte abajo para ver solo esa.',
+      notas: 'Las varillas siguen la regla de los planos de desplante: una en cada esquina, cruce y punta ' +
+             'de muro, otra a 20 cm, y en medio a cada 80 cm; bajo las ventanas llegan hasta el antepecho. ' +
+             'Se dibujan más gruesas de lo real (5/16") para que se vean. La escalerilla horizontal y la ' +
+             'malla de las losas no se dibujan.',
+      tituloGrupos: 'Partes de la estructura (clic para ver solo una)',
+      grupos: [
+        { id: 'cimentacion', nombre: 'Cimentación', color: '#8f969e',
+          vista: { camara: [8.0, 16.0, 10.5], objetivo: [3.0, 7.2, 0.0] },
+          detalle: 'Losa de cimentación de 10 cm con contratrabes bajo los muros, y cimiento corrido de las bardas (ES-01).' },
+        { id: 'muros-pb', nombre: 'Muros de planta baja y bardas', color: '#c0522e',
+          vista: { camara: [13.0, 20.0, 6.5], objetivo: [3.0, 7.0, 1.2] },
+          detalle: '93 varillas de refuerzo vertical, castillos K-1 y K-2 y cerramientos CR-1 (desplante de ES-01).' },
+        { id: 'entrepiso', nombre: 'Losa de entrepiso', color: '#2f7fb5',
+          vista: { camara: [9.0, 17.0, 9.5], objetivo: [3.0, 7.5, 2.8] },
+          detalle: 'Viguetas V-1 y V-2 a cada 75 cm con bovedilla, trabes T-1 y T-2 y armex perimetral (ES-02).' },
+        { id: 'muros-pa', nombre: 'Muros de planta alta', color: '#d99a1e',
+          vista: { camara: [13.0, 20.0, 9.5], objetivo: [3.0, 7.5, 4.2] },
+          detalle: '99 varillas de refuerzo vertical (desplante de entrepiso de ES-02).' },
+        { id: 'azotea', nombre: 'Losa de azotea', color: '#7b5cc4',
+          vista: { camara: [9.0, 17.0, 12.5], objetivo: [3.0, 7.5, 5.5] },
+          detalle: 'Viguetas V-1, V-2 y V-3 con bovedilla, trabe T-1 sobre las puertas de las recámaras y armex perimetral (ES-03).' }
+      ],
+      tubos: [],
+      equipos: [
+        // ---------- Cimentación (ES-01) ----------
+        { id: 'est-losa-cimentacion', nombre: 'Losa de cimentación', grupo: 'cimentacion', tipo: 'cajas', color: '#c3c8ce', opacidad: 0.35,
+          cajas: [
+            [0.0, 4.81, 0.095, 2.85, 11.81, 0.195],
+            [2.85, 4.37, 0.095, 6.0, 10.05, 0.195]
+          ],
+          detalle: 'Losa de concreto f\'c=200 kg/cm² de 10 cm con malla electrosoldada 6x6-10/10, desplantada sobre el terreno. Se dibuja semitransparente para que se vean las contratrabes. (ES-01, D-1)' },
+        { id: 'est-contratrabe-d1', nombre: 'Contratrabes perimetrales (D-1)', grupo: 'cimentacion', tipo: 'cajas', color: '#5f666e',
+          cajas: [
+            [0.005, 4.815, 0.045, 0.405, 11.805, 0.19],
+            [0.005, 4.815, 0.045, 2.85, 5.215, 0.19],
+            [2.795, 4.375, 0.045, 3.195, 4.815, 0.19],
+            [2.795, 4.375, 0.045, 5.995, 4.775, 0.19],
+            [5.595, 4.375, 0.045, 5.995, 10.045, 0.19]
+          ],
+          detalle: 'Orilla de la losa engrosada a 15 cm y 40 cm de ancho, con armex 15x15-4 y malla 6x6-6/6. Va bajo los muros de colindancia y del fondo. (ES-01, D-1)' },
+        { id: 'est-contratrabe-d2', nombre: 'Contratrabes interiores (D-2)', grupo: 'cimentacion', tipo: 'cajas', color: '#4f565e',
+          cajas: [
+            [2.55, 4.815, 0.045, 3.15, 9.75, 0.186],
+            [2.85, 7.45, 0.045, 5.995, 8.05, 0.186],
+            [3.61, 8.57, 0.045, 5.995, 9.17, 0.186],
+            [3.61, 9.17, 0.045, 4.21, 9.65, 0.186],
+            [4.95, 9.17, 0.045, 5.55, 9.65, 0.186]
+          ],
+          detalle: 'Franja de 60 cm de ancho y 15 cm de peralte bajo los muros interiores, con armex 15x15-4 y malla 6x6-6/6. La del eje B corre completa aunque en la planta baja casi no hay muro encima. (ES-01, D-2)' },
+        { id: 'est-contratrabe-d4', nombre: 'Contratrabes hacia la cochera (D-4)', grupo: 'cimentacion', tipo: 'cajas', color: '#5f666e',
+          cajas: [
+            [2.51, 9.75, 0.045, 2.905, 11.41, 0.188],
+            [2.85, 9.65, 0.045, 5.995, 10.045, 0.188]
+          ],
+          detalle: 'Como la D-1, pero con un block relleno de concreto pobre abajo, porque del otro lado el piso de la cochera está 20 cm más abajo. (ES-01, D-4)' },
+        { id: 'est-contratrabe-d5', nombre: 'Contratrabe doble de la fachada (D-5)', grupo: 'cimentacion', tipo: 'cajas', color: '#5f666e',
+          cajas: [
+            [0.005, 11.41, 0.045, 2.905, 11.805, 0.192]
+          ],
+          detalle: 'Dos armex 15x15-4 lado a lado (40 cm) con varilla TEC 60, bajo el muro de la ventana de la sala. Abajo lleva dos blocks rellenos y una plantilla de concreto pobre. (ES-01, D-5)' },
+        { id: 'est-block-relleno', nombre: 'Blocks rellenos bajo las orillas (D-4 y D-5)', grupo: 'cimentacion', tipo: 'cajas', color: '#a08f78',
+          cajas: [
+            [2.79, 9.75, -0.155, 2.91, 11.69, 0.045],
+            [2.85, 9.93, -0.155, 6.0, 10.05, 0.045],
+            [0.0, 11.69, -0.355, 2.91, 11.81, 0.045]
+          ],
+          detalle: 'Block de 12x20x40 relleno de concreto pobre: una hilada bajo la D-4 y dos bajo la D-5.' },
+        { id: 'est-plantilla-d5', nombre: 'Plantilla de concreto pobre (D-5)', grupo: 'cimentacion', tipo: 'cajas', color: '#4f565e',
+          cajas: [
+            [0.0, 11.51, -0.405, 2.91, 11.81, -0.355]
+          ],
+          detalle: 'Plantilla de 5 cm bajo los blocks de la fachada de la sala. (ES-01, D-5)' },
+        { id: 'est-cimiento-bardas', nombre: 'Cimiento de las bardas (D-3)', grupo: 'cimentacion', tipo: 'cajas', color: '#5f666e',
+          cajas: [
+            [0.005, 0.005, -0.405, 5.995, 0.405, -0.305],
+            [0.005, 0.405, -0.405, 0.405, 4.815, -0.305],
+            [5.595, 0.405, -0.405, 5.995, 4.375, -0.305],
+            [4.1, 2.11, -0.405, 4.5, 4.375, -0.305]
+          ],
+          detalle: 'Zapata corrida de concreto f\'c=100 kg/cm² de 40 x 10 cm con malla 6x6-6/6. En las colindancias se carga hacia adentro del terreno. (ES-01, D-3)' },
+        { id: 'est-block-bardas', nombre: 'Blocks rellenos de las bardas (D-3)', grupo: 'cimentacion', tipo: 'cajas', color: '#a08f78',
+          cajas: [
+            [0.0, 0.0, -0.305, 6.0, 0.12, 0.095],
+            [0.0, 0.12, -0.305, 0.12, 4.81, 0.095],
+            [5.88, 0.12, -0.305, 6.0, 4.37, 0.095],
+            [4.24, 2.11, -0.305, 4.36, 4.37, 0.145]
+          ],
+          detalle: 'Dos hiladas de block de 12x20x40 rellenas, hasta el nivel N+0.05. Encima sigue la barda. (ES-01, D-3)' },
+        // ---------- Muros de planta baja y bardas (ES-01) ----------
+        { id: 'est-k1', nombre: 'Castillo K-1', grupo: 'muros-pb', tipo: 'caja', color: '#e07a4f',
+          x1: 4.24, y1: 4.37, z1: 0.045, x2: 4.36, y2: 4.49, z2: 2.86,
+          detalle: '12 x 12 cm con armex 12-12-4 y concreto f\'c=200. Está donde el muro del patio de servicio llega al fondo de la cocina, en el macizo entre el cancel y la puerta.' },
+        { id: 'est-k2', nombre: 'Castillo K-2', grupo: 'muros-pb', tipo: 'caja', color: '#e07a4f',
+          x1: 2.79, y1: 9.62, z1: 0.045, x2: 2.91, y2: 9.82, z2: 2.86,
+          detalle: '12 x 20 cm con armex 12-20-4 y concreto f\'c=200. Remata el muro entre la sala y la cochera; sobre él se apoya la trabe T-1 del entrepiso.' },
+        { id: 'est-cr1-sala', nombre: 'Cerramiento CR-1 de la ventana de la sala', grupo: 'muros-pb', tipo: 'caja', color: '#e07a4f',
+          x1: 0.0, y1: 11.69, z1: 1.6, x2: 2.91, y2: 11.81, z2: 1.8,
+          detalle: '12 x 20 cm con armex 12-20-4 y 2 varillas TEC 60 en el lecho inferior, sobre la ventana de la sala (ES-01 marca su antepecho a 0.80 m).' },
+        { id: 'est-cr1-bano', nombre: 'Cerramiento CR-1 de la ventana del medio baño', grupo: 'muros-pb', tipo: 'caja', color: '#e07a4f',
+          x1: 4.64, y1: 9.93, z1: 2.3, x2: 5.19, y2: 10.05, z2: 2.5,
+          detalle: 'Igual que el de la sala; ES-01 le marca 50 cm de largo.' },
+        { id: 'est-var-13', nombre: 'Varillas: PB colindancia izquierda', grupo: 'muros-pb', tipo: 'varillas', color: '#c0522e',
+          radio: 0.012,
+          varillas: [
+            [0.06, 4.87, 0.06, 2.85], [0.06, 5.07, 0.06, 2.85], [0.06, 5.88, 0.06, 2.85], [0.06, 6.69, 0.06, 2.85],
+            [0.06, 7.5, 0.06, 2.85], [0.06, 8.31, 0.06, 2.85], [0.06, 9.12, 0.06, 2.85], [0.06, 9.93, 0.06, 2.85],
+            [0.06, 10.74, 0.06, 2.85], [0.06, 11.55, 0.06, 2.85], [0.06, 11.75, 0.06, 2.85]
+          ],
+          detalle: '11 varillas TEC 60 de 5/16" en huecos del block rellenos de concreto f\'c=150, con escalerilla 12-2 a cada 3 hiladas (la escalerilla no se dibuja).' },
+        { id: 'est-var-14', nombre: 'Varillas: PB colindancia derecha', grupo: 'muros-pb', tipo: 'varillas', color: '#c0522e',
+          radio: 0.012,
+          varillas: [
+            [5.94, 4.43, 0.06, 2.85], [5.94, 4.63, 0.06, 2.85], [5.94, 5.36, 0.06, 2.85], [5.94, 6.09, 0.06, 2.85],
+            [5.94, 6.82, 0.06, 2.85], [5.94, 7.55, 0.06, 2.85], [5.94, 7.75, 0.06, 2.85], [5.94, 7.95, 0.06, 2.85],
+            [5.94, 8.67, 0.06, 2.85], [5.94, 8.87, 0.06, 2.85], [5.94, 9.07, 0.06, 2.85], [5.94, 9.79, 0.06, 2.85],
+            [5.94, 9.99, 0.06, 2.85]
+          ],
+          detalle: '13 varillas TEC 60 de 5/16" en huecos del block rellenos de concreto f\'c=150, con escalerilla 12-2 a cada 3 hiladas (la escalerilla no se dibuja).' },
+        { id: 'est-var-15', nombre: 'Varillas: PB comedor (fondo)', grupo: 'muros-pb', tipo: 'varillas', color: '#c0522e',
+          radio: 0.012,
+          varillas: [
+            [0.24, 4.87, 0.06, 2.85], [2.43, 4.87, 0.06, 2.85], [2.63, 4.87, 0.06, 2.85], [2.85, 4.87, 0.06, 2.85]
+          ],
+          detalle: '4 varillas TEC 60 de 5/16" en huecos del block rellenos de concreto f\'c=150, con escalerilla 12-2 a cada 3 hiladas (la escalerilla no se dibuja).' },
+        { id: 'est-var-16', nombre: 'Varillas: PB quiebre eje B', grupo: 'muros-pb', tipo: 'varillas', color: '#c0522e',
+          radio: 0.012,
+          varillas: [
+            [2.85, 4.43, 0.06, 2.85], [2.85, 4.63, 0.06, 2.85], [2.85, 5.05, 0.06, 2.85]
+          ],
+          detalle: '3 varillas TEC 60 de 5/16" en huecos del block rellenos de concreto f\'c=150, con escalerilla 12-2 a cada 3 hiladas (la escalerilla no se dibuja).' },
+        { id: 'est-var-17', nombre: 'Varillas: PB cocina (fondo)', grupo: 'muros-pb', tipo: 'varillas', color: '#c0522e',
+          radio: 0.012,
+          varillas: [
+            [5.19, 4.43, 0.06, 2.85], [5.43, 4.43, 0.06, 1.28], [5.66, 4.43, 0.06, 1.28], [5.86, 4.43, 0.06, 2.85]
+          ],
+          detalle: '4 varillas TEC 60 de 5/16" en huecos del block rellenos de concreto f\'c=150, con escalerilla 12-2 a cada 3 hiladas (la escalerilla no se dibuja).' },
+        { id: 'est-var-18', nombre: 'Varillas: PB cocina / escalera', grupo: 'muros-pb', tipo: 'varillas', color: '#c0522e',
+          radio: 0.012,
+          varillas: [
+            [2.94, 7.75, 0.06, 2.85], [3.14, 7.75, 0.06, 2.85], [3.79, 7.75, 0.06, 2.85], [4.44, 7.75, 0.06, 2.85],
+            [5.09, 7.75, 0.06, 2.85], [5.74, 7.75, 0.06, 2.85]
+          ],
+          detalle: '6 varillas TEC 60 de 5/16" en huecos del block rellenos de concreto f\'c=150, con escalerilla 12-2 a cada 3 hiladas (la escalerilla no se dibuja).' },
+        { id: 'est-var-19', nombre: 'Varillas: PB escalera / medio baño', grupo: 'muros-pb', tipo: 'varillas', color: '#c0522e',
+          radio: 0.012,
+          varillas: [
+            [3.91, 8.87, 0.06, 1.46], [4.11, 8.87, 0.06, 1.46], [5.05, 8.87, 0.06, 1.46], [5.25, 8.87, 0.06, 1.46],
+            [5.45, 8.87, 0.06, 1.46], [5.74, 8.87, 0.06, 1.46]
+          ],
+          detalle: '6 varillas TEC 60 de 5/16" en huecos del block rellenos de concreto f\'c=150, con escalerilla 12-2 a cada 3 hiladas (la escalerilla no se dibuja).' },
+        { id: 'est-var-20', nombre: 'Varillas: PB medio baño (lado)', grupo: 'muros-pb', tipo: 'varillas', color: '#c0522e',
+          radio: 0.012,
+          varillas: [
+            [3.91, 8.99, 0.06, 2.31], [3.91, 9.85, 0.06, 2.31], [3.91, 9.99, 0.06, 2.31]
+          ],
+          detalle: '3 varillas TEC 60 de 5/16" en huecos del block rellenos de concreto f\'c=150, con escalerilla 12-2 a cada 3 hiladas (la escalerilla no se dibuja).' },
+        { id: 'est-var-21', nombre: 'Varillas: PB medio baño / bajo escalera', grupo: 'muros-pb', tipo: 'varillas', color: '#c0522e',
+          radio: 0.012,
+          varillas: [
+            [5.25, 9.07, 0.06, 1.46], [5.25, 9.79, 0.06, 1.46], [5.25, 9.99, 0.06, 1.46]
+          ],
+          detalle: '3 varillas TEC 60 de 5/16" en huecos del block rellenos de concreto f\'c=150, con escalerilla 12-2 a cada 3 hiladas (la escalerilla no se dibuja).' },
+        { id: 'est-var-22', nombre: 'Varillas: PB fachada acceso', grupo: 'muros-pb', tipo: 'varillas', color: '#c0522e',
+          radio: 0.012,
+          varillas: [
+            [2.85, 9.99, 0.06, 2.85], [4.13, 9.99, 0.06, 2.85], [4.44, 9.99, 0.06, 2.85], [4.64, 9.99, 0.06, 2.85],
+            [4.84, 9.99, 0.06, 1.78], [5.05, 9.99, 0.06, 1.78], [5.45, 9.99, 0.06, 2.85], [5.74, 9.99, 0.06, 2.85]
+          ],
+          detalle: '8 varillas TEC 60 de 5/16" en huecos del block rellenos de concreto f\'c=150, con escalerilla 12-2 a cada 3 hiladas (la escalerilla no se dibuja).' },
+        { id: 'est-var-23', nombre: 'Varillas: PB fachada sala', grupo: 'muros-pb', tipo: 'varillas', color: '#c0522e',
+          radio: 0.012,
+          varillas: [
+            [0.32, 11.75, 0.06, 0.78], [1.093, 11.75, 0.06, 0.78], [1.867, 11.75, 0.06, 0.78], [2.64, 11.75, 0.06, 0.78],
+            [2.84, 11.75, 0.06, 2.85]
+          ],
+          detalle: '5 varillas TEC 60 de 5/16" en huecos del block rellenos de concreto f\'c=150, con escalerilla 12-2 a cada 3 hiladas (la escalerilla no se dibuja).' },
+        { id: 'est-var-24', nombre: 'Varillas: PB sala (lado cochera)', grupo: 'muros-pb', tipo: 'varillas', color: '#c0522e',
+          radio: 0.012,
+          varillas: [
+            [2.85, 9.88, 0.06, 2.85], [2.85, 10.19, 0.06, 2.85], [2.85, 10.87, 0.06, 2.85], [2.85, 11.55, 0.06, 2.85]
+          ],
+          detalle: '4 varillas TEC 60 de 5/16" en huecos del block rellenos de concreto f\'c=150, con escalerilla 12-2 a cada 3 hiladas (la escalerilla no se dibuja).' },
+        { id: 'est-var-25', nombre: 'Varillas: barda del fondo', grupo: 'muros-pb', tipo: 'varillas', color: '#c0522e',
+          radio: 0.012,
+          varillas: [
+            [0.06, 0.06, -0.28, 2.06], [0.26, 0.06, -0.28, 2.06], [1.043, 0.06, -0.28, 2.06], [1.826, 0.06, -0.28, 2.06],
+            [2.609, 0.06, -0.28, 2.06], [3.391, 0.06, -0.28, 2.06], [4.174, 0.06, -0.28, 2.06], [4.957, 0.06, -0.28, 2.06],
+            [5.74, 0.06, -0.28, 2.06], [5.94, 0.06, -0.28, 2.06]
+          ],
+          detalle: '10 varillas TEC 60 de 5/16" en huecos del block rellenos de concreto f\'c=150, con escalerilla 12-2 a cada 3 hiladas (la escalerilla no se dibuja).' },
+        { id: 'est-var-26', nombre: 'Varillas: barda izquierda del jardín', grupo: 'muros-pb', tipo: 'varillas', color: '#c0522e',
+          radio: 0.012,
+          varillas: [
+            [0.06, 0.26, -0.28, 2.06], [0.06, 0.995, -0.28, 2.06], [0.06, 1.73, -0.28, 2.06], [0.06, 2.465, -0.28, 2.06],
+            [0.06, 3.2, -0.28, 2.06], [0.06, 3.935, -0.28, 2.06], [0.06, 4.67, -0.28, 2.06]
+          ],
+          detalle: '7 varillas TEC 60 de 5/16" en huecos del block rellenos de concreto f\'c=150, con escalerilla 12-2 a cada 3 hiladas (la escalerilla no se dibuja).' },
+        { id: 'est-var-27', nombre: 'Varillas: barda derecha del jardín', grupo: 'muros-pb', tipo: 'varillas', color: '#c0522e',
+          radio: 0.012,
+          varillas: [
+            [5.94, 0.26, -0.28, 2.06], [5.94, 1.054, -0.28, 2.06], [5.94, 1.848, -0.28, 2.06], [5.94, 2.642, -0.28, 2.06],
+            [5.94, 3.436, -0.28, 2.06], [5.94, 4.23, -0.28, 2.06]
+          ],
+          detalle: '6 varillas TEC 60 de 5/16" en huecos del block rellenos de concreto f\'c=150, con escalerilla 12-2 a cada 3 hiladas (la escalerilla no se dibuja).' },
+        // ---------- Losa de entrepiso (ES-02) ----------
+        { id: 'est-ent-v2', nombre: 'Viguetas V-2 del entrepiso', grupo: 'entrepiso', tipo: 'cajas', color: '#5c6670',
+          cajas: [
+            [0.06, 5.13, 2.7, 2.85, 5.23, 2.85],
+            [0.06, 5.88, 2.7, 2.85, 5.98, 2.85],
+            [0.06, 6.63, 2.7, 2.85, 6.73, 2.85],
+            [0.06, 7.38, 2.7, 2.85, 7.48, 2.85],
+            [0.06, 8.13, 2.7, 2.85, 8.23, 2.85],
+            [0.06, 8.25, 2.7, 2.85, 8.35, 2.85],
+            [0.06, 9.0, 2.7, 2.85, 9.1, 2.85],
+            [0.06, 9.75, 2.7, 2.85, 9.85, 2.85],
+            [0.06, 10.5, 2.7, 2.85, 10.6, 2.85],
+            [0.06, 11.25, 2.7, 2.85, 11.35, 2.85]
+          ],
+          detalle: '10 semiviguetas de 2.79 m a cada 75 cm, de la colindancia izquierda al eje B. Bajo el muro entre las recámaras 1 y 2 van dos juntas (doble semivigueta). (ES-02)' },
+        { id: 'est-ent-v1', nombre: 'Viguetas V-1 del entrepiso', grupo: 'entrepiso', tipo: 'cajas', color: '#5c6670',
+          cajas: [
+            [2.85, 4.19, 2.7, 5.94, 4.29, 2.85],
+            [2.85, 4.94, 2.7, 5.94, 5.04, 2.85],
+            [2.85, 5.69, 2.7, 5.94, 5.79, 2.85],
+            [2.85, 6.44, 2.7, 5.94, 6.54, 2.85],
+            [2.85, 6.56, 2.7, 5.94, 6.66, 2.85],
+            [2.85, 7.31, 2.7, 5.94, 7.41, 2.85]
+          ],
+          detalle: '6 semiviguetas de 3.09 m a cada 75 cm, del eje B a la colindancia derecha. Bajo el muro entre la recámara 3 y el baño va doble semivigueta. (ES-02)' },
+        { id: 'est-ent-pasillo', nombre: 'Viguetas del pasillo', grupo: 'entrepiso', tipo: 'cajas', color: '#5c6670',
+          cajas: [
+            [2.85, 8.05, 2.7, 3.83, 8.15, 2.85],
+            [2.85, 8.8, 2.7, 3.83, 8.9, 2.85],
+            [2.85, 9.55, 2.7, 3.83, 9.65, 2.85]
+          ],
+          detalle: '3 semiviguetas de 1.20 m entre el eje B y el hueco de la escalera. (ES-02)' },
+        { id: 'est-ent-bovedillas', nombre: 'Bovedillas de poliestireno (entrepiso)', grupo: 'entrepiso', tipo: 'cajas', color: '#f2efe8', opacidad: 0.85,
+          cajas: [
+            [0.12, 4.935, 2.7, 2.79, 5.125, 2.845],
+            [0.12, 5.235, 2.7, 2.79, 5.875, 2.845],
+            [0.12, 5.985, 2.7, 2.79, 6.625, 2.845],
+            [0.12, 6.735, 2.7, 2.79, 7.375, 2.845],
+            [0.12, 7.485, 2.7, 2.79, 8.125, 2.845],
+            [0.12, 8.355, 2.7, 2.79, 8.995, 2.845],
+            [0.12, 9.105, 2.7, 2.79, 9.745, 2.845],
+            [0.12, 9.855, 2.7, 2.79, 10.495, 2.845],
+            [0.12, 10.605, 2.7, 2.79, 11.245, 2.845],
+            [0.12, 11.355, 2.7, 2.79, 11.685, 2.845],
+            [2.91, 3.975, 2.7, 5.88, 4.185, 2.845],
+            [2.91, 4.295, 2.7, 5.88, 4.935, 2.845],
+            [2.91, 5.045, 2.7, 5.88, 5.685, 2.845],
+            [2.91, 5.795, 2.7, 5.88, 6.435, 2.845],
+            [2.91, 6.665, 2.7, 5.88, 7.305, 2.845],
+            [2.91, 7.415, 2.7, 5.88, 7.685, 2.845],
+            [2.91, 7.815, 2.7, 3.77, 8.045, 2.845],
+            [2.91, 8.155, 2.7, 3.77, 8.795, 2.845],
+            [2.91, 8.905, 2.7, 3.77, 9.545, 2.845],
+            [2.91, 9.655, 2.7, 3.77, 9.925, 2.845]
+          ],
+          detalle: 'Bovedilla de poliestireno de 15 cm entre las viguetas. (ES-02, D-6)' },
+        { id: 'est-ent-cadenas', nombre: 'Armex perimetral 12-20-4 (entrepiso)', grupo: 'entrepiso', tipo: 'cajas', color: '#2f7fb5',
+          cajas: [
+            [0.0, 4.81, 2.7, 2.91, 4.93, 2.895],
+            [0.0, 4.93, 2.7, 0.12, 11.69, 2.895],
+            [2.79, 10.09, 2.7, 2.91, 11.69, 2.895],
+            [2.91, 3.85, 2.7, 6.0, 3.97, 2.895],
+            [5.88, 3.97, 2.7, 6.0, 10.05, 2.895],
+            [3.77, 7.69, 2.7, 5.88, 7.81, 2.895],
+            [3.77, 7.81, 2.7, 3.89, 9.93, 2.895],
+            [2.91, 9.93, 2.7, 5.88, 10.05, 2.895]
+          ],
+          detalle: 'Cadena de 12 x 20 cm con armex 12-20-4 en la orilla de la losa, sobre los muros. (ES-02, D-6 vista lateral)' },
+        { id: 'est-t1-entrepiso', nombre: 'Trabe T-1 del entrepiso (eje B)', grupo: 'entrepiso', tipo: 'caja', color: '#c62f4b',
+          x1: 2.79, y1: 3.85, z1: 2.7, x2: 2.91, y2: 10.09, z2: 2.895,
+          detalle: '12 x 20 cm con armex 12-20-4 y 2 varillas TEC 60 en el lecho inferior; mide 6.24 m. En la planta baja casi no hay muro bajo el eje B (comedor y cocina están abiertos), así que esta trabe carga las viguetas y el muro del pasillo. Se apoya en el castillo K-2. (ES-02)' },
+        { id: 'est-t2', nombre: 'Trabe T-2 (fachada de la recámara 2)', grupo: 'entrepiso', tipo: 'caja', color: '#c62f4b',
+          x1: 0.0, y1: 11.69, z1: 2.7, x2: 2.91, y2: 11.81, z2: 2.895,
+          detalle: 'Trabe bajo el muro de la fachada de la recámara 2, sobre la ventana de la sala. El plano no trae su sección; se dibujó igual que la T-1. (ES-02, desplante entrepiso)' },
+        { id: 'est-ent-capa', nombre: 'Capa de compresión (entrepiso)', grupo: 'entrepiso', tipo: 'cajas', color: '#aab2bb', opacidad: 0.28,
+          cajas: [
+            [0.0, 4.81, 2.85, 2.85, 11.81, 2.89],
+            [2.85, 3.85, 2.85, 6.0, 7.75, 2.89],
+            [2.85, 7.75, 2.85, 3.89, 10.05, 2.89]
+          ],
+          detalle: 'Concreto f\'c=200 de 5 cm con malla electrosoldada 6-6-10-10 sobre viguetas y bovedillas. Se dibuja casi transparente para ver lo de abajo. (ES-02, D-6)' },
+        // ---------- Muros de planta alta (ES-02) ----------
+        { id: 'est-var-28', nombre: 'Varillas: PA colindancia izquierda', grupo: 'muros-pa', tipo: 'varillas', color: '#d99a1e',
+          radio: 0.012,
+          varillas: [
+            [0.06, 4.87, 2.75, 6.16], [0.06, 5.07, 2.75, 6.16], [0.06, 5.815, 2.75, 6.16], [0.06, 6.56, 2.75, 6.16],
+            [0.06, 7.305, 2.75, 6.16], [0.06, 8.05, 2.75, 6.16], [0.06, 8.25, 2.75, 6.16], [0.06, 8.45, 2.75, 6.16],
+            [0.06, 9.225, 2.75, 6.16], [0.06, 10.0, 2.75, 6.16], [0.06, 10.775, 2.75, 6.16], [0.06, 11.55, 2.75, 6.16],
+            [0.06, 11.75, 2.75, 6.16]
+          ],
+          detalle: '13 varillas TEC 60 de 5/16" en huecos del block rellenos de concreto f\'c=150, con escalerilla 12-2 a cada 3 hiladas (la escalerilla no se dibuja).' },
+        { id: 'est-var-29', nombre: 'Varillas: PA recámara principal (fondo)', grupo: 'muros-pa', tipo: 'varillas', color: '#d99a1e',
+          radio: 0.012,
+          varillas: [
+            [0.24, 4.87, 2.75, 6.16], [0.44, 4.87, 2.75, 3.83], [1.037, 4.87, 2.75, 3.83], [1.633, 4.87, 2.75, 3.83],
+            [2.23, 4.87, 2.75, 3.83], [2.43, 4.87, 2.75, 6.16], [2.63, 4.87, 2.75, 6.16], [2.85, 4.87, 2.75, 6.16]
+          ],
+          detalle: '8 varillas TEC 60 de 5/16" en huecos del block rellenos de concreto f\'c=150, con escalerilla 12-2 a cada 3 hiladas (la escalerilla no se dibuja).' },
+        { id: 'est-var-30', nombre: 'Varillas: PA fachada recámara 2', grupo: 'muros-pa', tipo: 'varillas', color: '#d99a1e',
+          radio: 0.012,
+          varillas: [
+            [0.26, 11.75, 2.75, 6.36], [1.057, 11.75, 2.75, 6.36], [1.853, 11.75, 2.75, 6.36], [2.65, 11.75, 2.75, 6.36],
+            [2.85, 11.75, 2.75, 6.36]
+          ],
+          detalle: '5 varillas TEC 60 de 5/16" en huecos del block rellenos de concreto f\'c=150, con escalerilla 12-2 a cada 3 hiladas (la escalerilla no se dibuja).' },
+        { id: 'est-var-31', nombre: 'Varillas: PA división de recámaras', grupo: 'muros-pa', tipo: 'varillas', color: '#d99a1e',
+          radio: 0.012,
+          varillas: [
+            [0.26, 8.25, 2.75, 5.55], [0.99, 8.25, 2.75, 5.55], [1.72, 8.25, 2.75, 5.55], [1.92, 8.25, 2.75, 5.55],
+            [2.12, 8.25, 2.75, 5.55], [2.65, 8.25, 2.75, 5.55], [2.85, 8.25, 2.75, 5.55]
+          ],
+          detalle: '7 varillas TEC 60 de 5/16" en huecos del block rellenos de concreto f\'c=150, con escalerilla 12-2 a cada 3 hiladas (la escalerilla no se dibuja).' },
+        { id: 'est-var-32', nombre: 'Varillas: PA muro de los closets', grupo: 'muros-pa', tipo: 'varillas', color: '#d99a1e',
+          radio: 0.012,
+          varillas: [
+            [1.92, 7.56, 2.75, 5.55], [1.92, 7.76, 2.75, 5.55], [1.92, 8.05, 2.75, 5.55], [1.92, 8.45, 2.75, 5.55],
+            [1.92, 8.79, 2.75, 5.55], [1.92, 8.99, 2.75, 5.55]
+          ],
+          detalle: '6 varillas TEC 60 de 5/16" en huecos del block rellenos de concreto f\'c=150, con escalerilla 12-2 a cada 3 hiladas (la escalerilla no se dibuja).' },
+        { id: 'est-var-33', nombre: 'Varillas: PA eje B (fondo)', grupo: 'muros-pa', tipo: 'varillas', color: '#d99a1e',
+          radio: 0.012,
+          varillas: [
+            [2.85, 3.91, 2.75, 5.96], [2.85, 4.11, 2.75, 5.96], [2.85, 4.67, 2.75, 5.96]
+          ],
+          detalle: '3 varillas TEC 60 de 5/16" en huecos del block rellenos de concreto f\'c=150, con escalerilla 12-2 a cada 3 hiladas (la escalerilla no se dibuja).' },
+        { id: 'est-var-34', nombre: 'Varillas: PA eje B (pasillo)', grupo: 'muros-pa', tipo: 'varillas', color: '#d99a1e',
+          radio: 0.012,
+          varillas: [
+            [2.85, 5.07, 2.75, 5.55], [2.85, 5.7, 2.75, 5.55], [2.85, 6.33, 2.75, 5.55], [2.85, 6.53, 2.75, 5.55],
+            [2.85, 6.73, 2.75, 5.55], [2.85, 7.1, 2.75, 5.55], [2.85, 7.3, 2.75, 5.55], [2.85, 9.24, 2.75, 5.55],
+            [2.85, 9.44, 2.75, 5.55], [2.85, 9.99, 2.75, 5.55]
+          ],
+          detalle: '10 varillas TEC 60 de 5/16" en huecos del block rellenos de concreto f\'c=150, con escalerilla 12-2 a cada 3 hiladas (la escalerilla no se dibuja).' },
+        { id: 'est-var-35', nombre: 'Varillas: PA eje B (frente)', grupo: 'muros-pa', tipo: 'varillas', color: '#d99a1e',
+          radio: 0.012,
+          varillas: [
+            [2.85, 10.19, 2.75, 6.16], [2.85, 10.38, 2.75, 6.16], [2.85, 10.58, 2.75, 3.78], [2.85, 11.3, 2.75, 3.78],
+            [2.85, 11.5, 2.75, 6.16]
+          ],
+          detalle: '5 varillas TEC 60 de 5/16" en huecos del block rellenos de concreto f\'c=150, con escalerilla 12-2 a cada 3 hiladas (la escalerilla no se dibuja).' },
+        { id: 'est-var-36', nombre: 'Varillas: PA recámara 3 (fondo)', grupo: 'muros-pa', tipo: 'varillas', color: '#d99a1e',
+          radio: 0.012,
+          varillas: [
+            [3.05, 3.91, 2.75, 5.96], [3.31, 3.91, 2.75, 5.96], [3.51, 3.91, 2.75, 5.96], [3.71, 3.91, 2.75, 4.43],
+            [4.455, 3.91, 2.75, 4.43], [5.2, 3.91, 2.75, 4.43], [5.4, 3.91, 2.75, 5.96], [5.6, 3.91, 2.75, 5.96],
+            [5.74, 3.91, 2.75, 5.96], [5.94, 3.91, 2.75, 5.96]
+          ],
+          detalle: '10 varillas TEC 60 de 5/16" en huecos del block rellenos de concreto f\'c=150, con escalerilla 12-2 a cada 3 hiladas (la escalerilla no se dibuja).' },
+        { id: 'est-var-37', nombre: 'Varillas: PA colindancia derecha', grupo: 'muros-pa', tipo: 'varillas', color: '#d99a1e',
+          radio: 0.012,
+          varillas: [
+            [5.94, 4.11, 2.75, 5.96], [5.94, 4.85, 2.75, 5.96], [5.94, 5.59, 2.75, 5.96], [5.94, 6.33, 2.75, 5.96],
+            [5.94, 6.53, 2.75, 5.96], [5.94, 6.73, 2.75, 5.96], [5.94, 7.55, 2.75, 5.96], [5.94, 7.75, 2.75, 5.96],
+            [5.94, 7.95, 2.75, 5.96], [5.94, 8.563, 2.75, 5.96], [5.94, 9.177, 2.75, 5.96], [5.94, 9.79, 2.75, 5.96],
+            [5.94, 9.99, 2.75, 5.96]
+          ],
+          detalle: '13 varillas TEC 60 de 5/16" en huecos del block rellenos de concreto f\'c=150, con escalerilla 12-2 a cada 3 hiladas (la escalerilla no se dibuja).' },
+        { id: 'est-var-38', nombre: 'Varillas: PA recámara 3 (frente)', grupo: 'muros-pa', tipo: 'varillas', color: '#d99a1e',
+          radio: 0.012,
+          varillas: [
+            [3.73, 6.53, 2.75, 5.55], [4.03, 6.53, 2.75, 5.55], [4.885, 6.53, 2.75, 5.55], [5.74, 6.53, 2.75, 5.55]
+          ],
+          detalle: '4 varillas TEC 60 de 5/16" en huecos del block rellenos de concreto f\'c=150, con escalerilla 12-2 a cada 3 hiladas (la escalerilla no se dibuja).' },
+        { id: 'est-var-39', nombre: 'Varillas: PA baño (lado)', grupo: 'muros-pa', tipo: 'varillas', color: '#d99a1e',
+          radio: 0.012,
+          varillas: [
+            [3.83, 6.53, 2.75, 5.55], [3.83, 6.73, 2.75, 5.55], [3.83, 6.9, 2.75, 5.55], [3.83, 7.72, 2.75, 5.55]
+          ],
+          detalle: '4 varillas TEC 60 de 5/16" en huecos del block rellenos de concreto f\'c=150, con escalerilla 12-2 a cada 3 hiladas (la escalerilla no se dibuja).' },
+        { id: 'est-var-40', nombre: 'Varillas: PA baño / escalera', grupo: 'muros-pa', tipo: 'varillas', color: '#d99a1e',
+          radio: 0.012,
+          varillas: [
+            [4.03, 7.75, 2.75, 5.55], [4.885, 7.75, 2.75, 5.55], [5.74, 7.75, 2.75, 5.55]
+          ],
+          detalle: '3 varillas TEC 60 de 5/16" en huecos del block rellenos de concreto f\'c=150, con escalerilla 12-2 a cada 3 hiladas (la escalerilla no se dibuja).' },
+        { id: 'est-var-41', nombre: 'Varillas: PA fachada pasillo', grupo: 'muros-pa', tipo: 'varillas', color: '#d99a1e',
+          radio: 0.012,
+          varillas: [
+            [3.05, 9.99, 2.75, 5.76], [3.63, 9.99, 2.75, 5.76], [3.83, 9.99, 2.75, 5.76]
+          ],
+          detalle: '3 varillas TEC 60 de 5/16" en huecos del block rellenos de concreto f\'c=150, con escalerilla 12-2 a cada 3 hiladas (la escalerilla no se dibuja).' },
+        { id: 'est-var-42', nombre: 'Varillas: PA fachada escalera', grupo: 'muros-pa', tipo: 'varillas', color: '#d99a1e',
+          radio: 0.012,
+          varillas: [
+            [4.03, 9.99, 2.75, 5.96], [4.59, 9.99, 2.75, 5.96], [4.79, 9.99, 2.75, 5.96], [4.99, 9.99, 2.75, 4.38],
+            [5.71, 9.99, 2.75, 4.38]
+          ],
+          detalle: '5 varillas TEC 60 de 5/16" en huecos del block rellenos de concreto f\'c=150, con escalerilla 12-2 a cada 3 hiladas (la escalerilla no se dibuja).' },
+        // ---------- Losa de azotea (ES-03) ----------
+        { id: 'est-az-v2', nombre: 'Viguetas V-2 de la azotea', grupo: 'azotea', tipo: 'cajas', color: '#5c6670',
+          cajas: [
+            [0.06, 5.51, 5.4, 2.85, 5.61, 5.55],
+            [0.06, 6.26, 5.4, 2.85, 6.36, 5.55],
+            [0.06, 7.01, 5.4, 2.85, 7.11, 5.55],
+            [0.06, 7.76, 5.4, 2.85, 7.86, 5.55],
+            [0.06, 8.51, 5.4, 2.85, 8.61, 5.55],
+            [0.06, 9.26, 5.4, 2.85, 9.36, 5.55],
+            [0.06, 10.01, 5.4, 2.85, 10.11, 5.55],
+            [0.06, 10.76, 5.4, 2.85, 10.86, 5.55],
+            [0.06, 11.51, 5.4, 2.85, 11.61, 5.55]
+          ],
+          detalle: '9 semiviguetas de 2.79 m a cada 75 cm, de la colindancia izquierda al eje B. (ES-03)' },
+        { id: 'est-az-v1', nombre: 'Viguetas V-1 de la azotea', grupo: 'azotea', tipo: 'cajas', color: '#5c6670',
+          cajas: [
+            [2.85, 4.55, 5.4, 5.94, 4.65, 5.55],
+            [2.85, 5.3, 5.4, 5.94, 5.4, 5.55],
+            [2.85, 6.05, 5.4, 5.94, 6.15, 5.55],
+            [2.85, 8.3, 5.4, 5.94, 8.4, 5.55],
+            [2.85, 9.05, 5.4, 5.94, 9.15, 5.55],
+            [2.85, 9.8, 5.4, 5.94, 9.9, 5.55]
+          ],
+          detalle: '6 semiviguetas de 3.09 m a cada 75 cm, del eje B a la colindancia derecha. (ES-03)' },
+        { id: 'est-az-v3', nombre: 'Viguetas V-3 de la azotea', grupo: 'azotea', tipo: 'cajas', color: '#5c6670',
+          cajas: [
+            [2.85, 6.8, 5.4, 5.4, 6.9, 5.55],
+            [2.85, 7.55, 5.4, 5.4, 7.65, 5.55]
+          ],
+          detalle: '2 semiviguetas de 2.47 m que van del eje B a la cadena del hueco junto al baño. (ES-03)' },
+        { id: 'est-az-bovedillas', nombre: 'Bovedillas de poliestireno (azotea)', grupo: 'azotea', tipo: 'cajas', color: '#f2efe8', opacidad: 0.85,
+          cajas: [
+            [0.12, 4.935, 5.4, 2.79, 5.505, 5.545],
+            [0.12, 5.615, 5.4, 2.79, 6.255, 5.545],
+            [0.12, 6.365, 5.4, 2.79, 7.005, 5.545],
+            [0.12, 7.115, 5.4, 2.79, 7.755, 5.545],
+            [0.12, 7.865, 5.4, 2.79, 8.505, 5.545],
+            [0.12, 8.615, 5.4, 2.79, 9.255, 5.545],
+            [0.12, 9.365, 5.4, 2.79, 10.005, 5.545],
+            [0.12, 10.115, 5.4, 2.79, 10.755, 5.545],
+            [0.12, 10.865, 5.4, 2.79, 11.505, 5.545],
+            [2.91, 3.975, 5.4, 5.88, 4.545, 5.545],
+            [2.91, 4.655, 5.4, 5.88, 5.295, 5.545],
+            [2.91, 5.405, 5.4, 5.88, 6.045, 5.545],
+            [2.91, 6.155, 5.4, 5.38, 6.795, 5.545],
+            [2.91, 6.905, 5.4, 5.38, 7.545, 5.545],
+            [2.91, 7.655, 5.4, 5.38, 8.295, 5.545],
+            [2.91, 8.405, 5.4, 5.88, 9.045, 5.545],
+            [2.91, 9.155, 5.4, 5.88, 9.795, 5.545]
+          ],
+          detalle: 'Bovedilla de poliestireno de 15 cm entre las viguetas. (ES-03, D-6)' },
+        { id: 'est-az-cadenas', nombre: 'Armex perimetral 12-20-4 (azotea)', grupo: 'azotea', tipo: 'cajas', color: '#7b5cc4',
+          cajas: [
+            [0.0, 4.81, 5.4, 2.91, 4.93, 5.595],
+            [0.0, 4.93, 5.4, 0.12, 11.69, 5.595],
+            [0.0, 11.69, 5.4, 2.91, 11.81, 5.595],
+            [2.79, 3.85, 5.4, 2.91, 7.16, 5.595],
+            [2.79, 9.3, 5.4, 2.91, 11.69, 5.595],
+            [2.91, 3.85, 5.4, 6.0, 3.97, 5.595],
+            [5.88, 3.97, 5.4, 6.0, 10.05, 5.595],
+            [2.91, 9.93, 5.4, 5.88, 10.05, 5.595],
+            [5.38, 6.45, 5.4, 5.5, 7.78, 5.595],
+            [5.5, 6.45, 5.4, 5.88, 6.57, 5.595],
+            [5.5, 7.66, 5.4, 5.88, 7.78, 5.595]
+          ],
+          detalle: 'Cadena de 12 x 20 cm con armex 12-20-4 en la orilla de la losa, sobre los muros. (ES-03, D-6 vista lateral)' },
+        { id: 'est-t1-azotea', nombre: 'Trabe T-1 de la azotea (eje B)', grupo: 'azotea', tipo: 'caja', color: '#c62f4b',
+          x1: 2.79, y1: 7.16, z1: 5.4, x2: 2.91, y2: 9.3, z2: 5.595,
+          detalle: '12 x 20 cm con armex 12-20-4 y 2 varillas TEC 60 de 1.90 m en el lecho inferior, sobre las puertas de las recámaras 1 y 2; mide 2.16 m. Lleva bastones de 60 cm que amarran las viguetas de los dos lados. (ES-03, D-7)' },
+        { id: 'est-az-capa', nombre: 'Capa de compresión (azotea)', grupo: 'azotea', tipo: 'cajas', color: '#aab2bb', opacidad: 0.28,
+          cajas: [
+            [0.0, 4.81, 5.55, 2.85, 11.81, 5.59],
+            [2.85, 3.85, 5.55, 6.0, 6.57, 5.59],
+            [2.85, 7.66, 5.55, 6.0, 10.05, 5.59],
+            [2.85, 6.57, 5.55, 5.5, 7.66, 5.59],
+            [5.88, 6.57, 5.55, 6.0, 7.66, 5.59]
+          ],
+          detalle: 'Concreto f\'c=200 de 5 cm con malla electrosoldada 6-6-10-10 sobre viguetas y bovedillas. Se dibuja casi transparente para ver lo de abajo. (ES-03, D-6)' },
+        { id: 'est-hueco-azotea', nombre: 'Hueco del domo del baño', grupo: 'azotea', tipo: 'cajas', color: '#e8c547', opacidad: 0.6,
+          cajas: [
+            [5.51, 6.58, 5.4, 5.87, 7.65, 5.41]
+          ],
+          detalle: 'Hueco de unos 38 x 109 cm sobre la regadera del baño, rodeado de armex. ES-03 lo marca con una X; es el domo del baño.' }
+      ]
+    }
+  }
+};
+</script>
+  <script>
+/* =====================================================================
+   VISOR 3D
+   Lee DATOS_CASA (archivo Datos) y arma la escena con Three.js.
+   Se usa Three.js r147 cargado como script clásico (sin "import"),
+   porque así funciona sin problemas dentro de Apps Script.
+   ===================================================================== */
+
+// ---------------------------------------------------------------------
+// 1. Escena, cámara, luces y controles
+// ---------------------------------------------------------------------
+const contenedor = document.getElementById('visor');
+const escena = new THREE.Scene();
+
+const camara = new THREE.PerspectiveCamera(40, 1, 0.1, 300);
+
+const renderizador = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+renderizador.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+contenedor.appendChild(renderizador.domElement);
+
+// OrbitControls: arrastrar = girar, rueda = zoom, clic derecho = desplazar
+const controles = new THREE.OrbitControls(camara, renderizador.domElement);
+controles.enableDamping = true;            // movimiento suave
+controles.maxPolarAngle = Math.PI * 0.495; // la cámara no baja del suelo
+controles.minDistance = 3;
+controles.maxDistance = 70;
+
+escena.add(new THREE.HemisphereLight(0xffffff, 0xb5ada2, 0.75));
+const sol = new THREE.DirectionalLight(0xffffff, 0.42);
+sol.position.set(-8, 20, 12);
+escena.add(sol);
+const luzDeRelleno = new THREE.DirectionalLight(0xffffff, 0.22);   // ilumina un poco las caras en sombra
+luzDeRelleno.position.set(10, 6, -14);
+escena.add(luzDeRelleno);
+
+// ---------------------------------------------------------------------
+// 2. Conversión de coordenadas
+// En el plano usamos (x, y, z) con z hacia arriba.
+// Three.js usa Y hacia arriba, así que el punto del plano (x, y, z)
+// se vuelve (x, z, y). Además restamos el centro del terreno (6 x 17 m)
+// para que la casa quede en medio de la pantalla.
+// ---------------------------------------------------------------------
+const CENTRO_X = 3.0;
+const CENTRO_Y = 8.5;
+
+function aEscena(x, y, z) {
+  return new THREE.Vector3(x - CENTRO_X, z, y - CENTRO_Y);
+}
+
+// ---------------------------------------------------------------------
+// 3. Materiales de la casa
+// Se guardan juntos para poder volverlos transparentes de un jalón.
+// ---------------------------------------------------------------------
+function crearMaterial(color, opacidad) {
+  const material = new THREE.MeshLambertMaterial({ color: color });
+  if (opacidad < 1) {
+    material.transparent = true;
+    material.opacity = opacidad;
+  }
+  // Guardamos la opacidad original para regresar del modo transparente
+  material.userData.opacidadOriginal = opacidad;
+  return material;
+}
+
+const MATERIALES_CASA = {
+  muro:     crearMaterial(0xf3eee6, 1),
+  barda:    crearMaterial(0xe0d6c5, 1),
+  losa:     crearMaterial(0xdcd7cf, 1),
+  piso:     crearMaterial(0xcbbfae, 1),
+  azotea:   crearMaterial(0xc4a493, 1),
+  jardin:   crearMaterial(0x93b273, 1),
+  concreto: crearMaterial(0xbdb9b1, 1),
+  escalera: crearMaterial(0xd2c6b4, 1),
+  vidrio:   crearMaterial(0x9fcbe3, 0.45),
+  domo:     crearMaterial(0xd3eaf6, 0.55)
+};
+// La cúpula del domo es una cáscara: se dibujan sus dos caras para que
+// también se vea desde abajo (desde el baño)
+MATERIALES_CASA.domo.side = THREE.DoubleSide;
+
+// Líneas de contorno: le dan el aspecto de maqueta y ayudan en modo transparente
+const MATERIAL_BORDES = new THREE.LineBasicMaterial({ color: 0x5b5249, transparent: true, opacity: 0.5 });
+
+// El suelo y la calle se vuelven un poco transparentes al elegir una capa,
+// para poder ver las tuberías enterradas (por ejemplo, el drenaje)
+const MATERIAL_SUELO = new THREE.MeshLambertMaterial({ color: 0xe7e3da });
+const MATERIAL_CALLE = new THREE.MeshLambertMaterial({ color: 0x9a9da1 });
+
+function ponerSueloTransparente(activar) {
+  const materiales = [MATERIAL_SUELO, MATERIAL_CALLE];
+  for (const material of materiales) {
+    material.transparent = activar;
+    if (activar) {
+      material.opacity = 0.45;
+    } else {
+      material.opacity = 1;
+    }
+    material.depthWrite = !activar;
+    material.needsUpdate = true;
+  }
+}
+
+// ---------------------------------------------------------------------
+// 4. Grupos: permiten mostrar u ocultar partes completas
+// ---------------------------------------------------------------------
+const grupoCasa = new THREE.Group();
+const grupoPB = new THREE.Group();      // planta baja, bardas y pisos exteriores
+const grupoPA = new THREE.Group();      // entrepiso y planta alta
+const grupoAzotea = new THREE.Group();
+grupoCasa.add(grupoPB);
+grupoCasa.add(grupoPA);
+grupoCasa.add(grupoAzotea);
+escena.add(grupoCasa);
+
+const GRUPOS_CASA = { PB: grupoPB, PA: grupoPA, azotea: grupoAzotea };
+
+// ---------------------------------------------------------------------
+// 5. Funciones para construir la casa
+// ---------------------------------------------------------------------
+
+// Crea una caja entre dos esquinas dadas en coordenadas del plano
+function agregarCaja(grupo, x1, y1, z1, x2, y2, z2, material, conBordes) {
+  const ancho = Math.abs(x2 - x1);
+  const fondo = Math.abs(y2 - y1);
+  const alto = Math.abs(z2 - z1);
+  const geometria = new THREE.BoxGeometry(ancho, alto, fondo);
+  const caja = new THREE.Mesh(geometria, material);
+  caja.position.copy(aEscena((x1 + x2) / 2, (y1 + y2) / 2, (z1 + z2) / 2));
+  grupo.add(caja);
+
+  if (conBordes) {
+    const bordes = new THREE.LineSegments(new THREE.EdgesGeometry(geometria), MATERIAL_BORDES);
+    bordes.position.copy(caja.position);
+    grupo.add(bordes);
+  }
+  return caja;
+}
+
+// Crea un muro recto con sus puertas y ventanas.
+// El muro se parte en piezas: macizo antes de cada vano, antepecho
+// debajo del vano y cerramiento arriba del vano.
+function crearMuro(muro) {
+  const grupo = GRUPOS_CASA[muro.grupo];
+  const material = MATERIALES_CASA[muro.material || 'muro'];
+  const esHorizontal = (muro.y1 === muro.y2);   // true = corre a lo largo de x
+  const mitadEspesor = (muro.espesor || 0.12) / 2;
+
+  // Inicio y fin a lo largo del muro (se alarga medio espesor en cada
+  // punta para que las esquinas queden cerradas)
+  let inicio;
+  let fin;
+  if (esHorizontal) {
+    inicio = Math.min(muro.x1, muro.x2);
+    fin = Math.max(muro.x1, muro.x2);
+  } else {
+    inicio = Math.min(muro.y1, muro.y2);
+    fin = Math.max(muro.y1, muro.y2);
+  }
+  const zBase = muro.base;
+  const zTope = muro.base + muro.alto;
+
+  // Dibuja una pieza del muro entre "desde" y "hasta" (a lo largo del muro)
+  function pieza(desde, hasta, zDesde, zHasta, materialPieza, espesorMitad, conBordes) {
+    if (hasta - desde < 0.005 || zHasta - zDesde < 0.005) {
+      return;   // pieza demasiado pequeña, no se dibuja
+    }
+    if (esHorizontal) {
+      agregarCaja(grupo, desde, muro.y1 - espesorMitad, zDesde, hasta, muro.y1 + espesorMitad, zHasta, materialPieza, conBordes);
+    } else {
+      agregarCaja(grupo, muro.x1 - espesorMitad, desde, zDesde, muro.x1 + espesorMitad, hasta, zHasta, materialPieza, conBordes);
+    }
+  }
+
+  // Ordenamos los vanos de inicio a fin
+  const vanos = (muro.vanos || []).slice();
+  vanos.sort(function (a, b) { return a.desde - b.desde; });
+
+  let cursor = inicio - mitadEspesor;
+  for (const vano of vanos) {
+    const inicioVano = inicio + vano.desde;
+    const finVano = inicioVano + vano.ancho;
+
+    pieza(cursor, inicioVano, zBase, zTope, material, mitadEspesor, true);                       // macizo
+    pieza(inicioVano, finVano, zBase, zBase + vano.antepecho, material, mitadEspesor, true);     // antepecho
+    pieza(inicioVano, finVano, zBase + vano.altura, zTope, material, mitadEspesor, true);        // cerramiento
+
+    // Las ventanas llevan un vidrio delgado; las puertas quedan como hueco
+    if (vano.tipo !== 'puerta') {
+      pieza(inicioVano, finVano, zBase + vano.antepecho, zBase + vano.altura, MATERIALES_CASA.vidrio, 0.01, false);
+    }
+    cursor = finVano;
+  }
+  pieza(cursor, fin + mitadEspesor, zBase, zTope, material, mitadEspesor, true);                 // último macizo
+}
+
+function crearLosa(losa) {
+  const grupo = GRUPOS_CASA[losa.grupo];
+  const material = MATERIALES_CASA[losa.material];
+  // Se recorta 1 cm por lado: si la orilla de la losa coincide exactamente
+  // con la cara de un muro, la tarjeta de video no sabe cuál dibujar y parpadea
+  const recorte = 0.01;
+  if (losa.huecos && losa.huecos.length > 0) {
+    crearLosaConHuecos(grupo, losa, material, recorte);
+    return;
+  }
+  agregarCaja(grupo, losa.x1 + recorte, losa.y1 + recorte, losa.z1,
+              losa.x2 - recorte, losa.y2 - recorte, losa.z2, material, true);
+}
+
+// Losa con huecos (por ejemplo, el de un domo). En lugar de una caja se dibuja
+// el contorno en planta con sus huecos y se le da espesor (ExtrudeGeometry).
+function crearLosaConHuecos(grupo, losa, material, recorte) {
+  // El contorno se dibuja con la y del plano en negativo; al girar la pieza
+  // para acostarla, esa y queda apuntando hacia la calle, como en el plano
+  const contorno = new THREE.Shape();
+  contorno.moveTo(losa.x1 + recorte, -(losa.y1 + recorte));
+  contorno.lineTo(losa.x2 - recorte, -(losa.y1 + recorte));
+  contorno.lineTo(losa.x2 - recorte, -(losa.y2 - recorte));
+  contorno.lineTo(losa.x1 + recorte, -(losa.y2 - recorte));
+  contorno.closePath();
+
+  for (const hueco of losa.huecos) {
+    const camino = new THREE.Path();
+    camino.moveTo(hueco.x1, -hueco.y1);
+    camino.lineTo(hueco.x1, -hueco.y2);
+    camino.lineTo(hueco.x2, -hueco.y2);
+    camino.lineTo(hueco.x2, -hueco.y1);
+    camino.closePath();
+    contorno.holes.push(camino);
+  }
+
+  const espesor = losa.z2 - losa.z1;
+  const geometria = new THREE.ExtrudeGeometry(contorno, { depth: espesor, bevelEnabled: false });
+  // Acostar la pieza: lo que era "hacia arriba" en el dibujo queda en el piso
+  geometria.rotateX(-Math.PI / 2);
+  // Pasar al sistema de la escena, igual que hace aEscena()
+  geometria.translate(-CENTRO_X, losa.z1, -CENTRO_Y);
+
+  const malla = new THREE.Mesh(geometria, material);
+  grupo.add(malla);
+  const bordes = new THREE.LineSegments(new THREE.EdgesGeometry(geometria), MATERIAL_BORDES);
+  grupo.add(bordes);
+}
+
+// Crea un domo: un murete alrededor del hueco de la losa y una cúpula de acrílico
+function crearDomo(domo) {
+  const grupo = GRUPOS_CASA[domo.grupo];
+  const grueso = 0.06;                  // grueso del murete
+  const zBase = domo.z;                 // cara de arriba de la losa
+  const zTope = domo.z + domo.murete;   // donde se apoya la cúpula
+
+  // Orillas de afuera del murete
+  const xIzq = domo.x1 - grueso;
+  const xDer = domo.x2 + grueso;
+  const yAtras = domo.y1 - grueso;
+  const yFrente = domo.y2 + grueso;
+
+  // Los 4 lados del murete
+  const murete = MATERIALES_CASA.azotea;
+  agregarCaja(grupo, xIzq, yAtras, zBase, xDer, domo.y1, zTope, murete, true);      // lado del fondo
+  agregarCaja(grupo, xIzq, domo.y2, zBase, xDer, yFrente, zTope, murete, true);     // lado de la calle
+  agregarCaja(grupo, xIzq, domo.y1, zBase, domo.x1, domo.y2, zTope, murete, true);  // lado izquierdo
+  agregarCaja(grupo, domo.x2, domo.y1, zBase, xDer, domo.y2, zTope, murete, true);  // lado derecho
+
+  // Cúpula: media esfera de radio 1 que luego se estira al tamaño del murete.
+  // SphereGeometry(radio, segmentos, anillos, inicioH, largoH, inicioV, largoV):
+  // con largoV = PI/2 solo se dibuja la mitad de arriba.
+  const geometria = new THREE.SphereGeometry(1, 28, 10, 0, Math.PI * 2, 0, Math.PI / 2);
+  const cupula = new THREE.Mesh(geometria, MATERIALES_CASA.domo);
+  cupula.scale.set((xDer - xIzq) / 2, domo.alto, (yFrente - yAtras) / 2);
+  cupula.position.copy(aEscena((xIzq + xDer) / 2, (yAtras + yFrente) / 2, zTope));
+  grupo.add(cupula);
+}
+
+function crearEscalera(escalera) {
+  for (let i = 0; i < escalera.peldanos.length; i++) {
+    const peldano = escalera.peldanos[i];
+    const numero = i + 1;
+    const zHuella = escalera.base + numero * escalera.peralte;   // altura de la pisada
+    let zAbajo;
+    if (peldano.solido) {
+      zAbajo = escalera.base;                 // macizo hasta el piso
+    } else {
+      zAbajo = zHuella - escalera.espesor;    // solo una losa de cierto espesor
+    }
+    agregarCaja(grupoPB, peldano.x1, peldano.y1, zAbajo, peldano.x2, peldano.y2, zHuella, MATERIALES_CASA.escalera, true);
+  }
+}
+
+// Etiqueta de texto que siempre mira a la cámara (sprite)
+const etiquetas = [];
+
+function crearEtiqueta(texto) {
+  const lienzo = document.createElement('canvas');
+  const contexto = lienzo.getContext('2d');
+  const tamanoFuente = 44;
+  const fuente = '600 ' + tamanoFuente + 'px system-ui, -apple-system, "Segoe UI", sans-serif';
+  contexto.font = fuente;
+  const anchoTexto = contexto.measureText(texto).width;
+
+  lienzo.width = Math.ceil(anchoTexto + 36);
+  lienzo.height = tamanoFuente + 26;
+  // Al cambiar el tamaño del lienzo se borra la fuente; hay que volver a ponerla
+  contexto.font = fuente;
+
+  // Fondo blanco con esquinas redondeadas
+  const radio = 16;
+  const w = lienzo.width;
+  const h = lienzo.height;
+  contexto.fillStyle = 'rgba(255, 255, 255, 0.88)';
+  contexto.beginPath();
+  contexto.moveTo(radio, 0);
+  contexto.lineTo(w - radio, 0);
+  contexto.quadraticCurveTo(w, 0, w, radio);
+  contexto.lineTo(w, h - radio);
+  contexto.quadraticCurveTo(w, h, w - radio, h);
+  contexto.lineTo(radio, h);
+  contexto.quadraticCurveTo(0, h, 0, h - radio);
+  contexto.lineTo(0, radio);
+  contexto.quadraticCurveTo(0, 0, radio, 0);
+  contexto.fill();
+
+  contexto.fillStyle = '#3d3630';
+  contexto.textBaseline = 'middle';
+  contexto.fillText(texto, 18, h / 2 + 2);
+
+  const textura = new THREE.CanvasTexture(lienzo);
+  textura.minFilter = THREE.LinearFilter;
+  const material = new THREE.SpriteMaterial({ map: textura, transparent: true, depthWrite: false });
+  const sprite = new THREE.Sprite(material);
+  const altoEnMetros = 0.30;
+  sprite.scale.set(altoEnMetros * w / h, altoEnMetros, 1);
+  sprite.renderOrder = 10;   // se dibuja después de los muros transparentes
+  return sprite;
+}
+
+function crearEspacio(espacio) {
+  const etiqueta = crearEtiqueta(espacio.nombre);
+  etiqueta.position.copy(aEscena(espacio.x, espacio.y, espacio.z + 1.0));
+  GRUPOS_CASA[espacio.grupo].add(etiqueta);
+  etiquetas.push(etiqueta);
+}
+
+function crearSueloYCalle() {
+  const suelo = new THREE.Mesh(new THREE.PlaneGeometry(40, 50), MATERIAL_SUELO);
+  suelo.rotation.x = -Math.PI / 2;   // el plano nace vertical; lo acostamos
+  suelo.position.copy(aEscena(3, 8.5, -0.03));
+  escena.add(suelo);
+
+  const calle = new THREE.Mesh(new THREE.PlaneGeometry(40, 8), MATERIAL_CALLE);
+  calle.rotation.x = -Math.PI / 2;
+  calle.position.copy(aEscena(3, 21.5, -0.02));
+  escena.add(calle);
+}
+
+// ---------------------------------------------------------------------
+// 6. Capas de instalaciones
+// ---------------------------------------------------------------------
+const CAPAS = {};       // id de capa -> { grupo, datos }
+const ELEMENTOS = {};   // id de elemento -> { mallas, material, titulo, detalle }
+
+function registrarElemento(id, titulo, detalle, material) {
+  ELEMENTOS[id] = { mallas: [], material: material, titulo: titulo, detalle: detalle };
+  return ELEMENTOS[id];
+}
+
+function longitudDeRecorrido(puntos) {
+  let total = 0;
+  for (let i = 0; i < puntos.length - 1; i++) {
+    const a = puntos[i];
+    const b = puntos[i + 1];
+    const dx = b[0] - a[0];
+    const dy = b[1] - a[1];
+    const dz = b[2] - a[2];
+    total = total + Math.sqrt(dx * dx + dy * dy + dz * dz);
+  }
+  return total;
+}
+
+// Un tramo de tubo: cilindro entre dos puntos
+function crearTramo(puntoA, puntoB, radio, material) {
+  const a = aEscena(puntoA[0], puntoA[1], puntoA[2]);
+  const b = aEscena(puntoB[0], puntoB[1], puntoB[2]);
+  const direccion = new THREE.Vector3().subVectors(b, a);
+  const largo = direccion.length();
+
+  const tramo = new THREE.Mesh(new THREE.CylinderGeometry(radio, radio, largo, 12), material);
+  // El cilindro nace parado (eje Y); lo giramos para que apunte de A a B
+  tramo.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), direccion.normalize());
+  tramo.position.copy(a).add(b).multiplyScalar(0.5);   // punto medio
+  return tramo;
+}
+
+function crearTubo(grupo, tubo, capa) {
+  // Cada tubo puede traer su propio color; si no trae, usa el color de la capa
+  let color = capa.color;
+  if (tubo.color) {
+    color = tubo.color;
+  }
+  const material = new THREE.MeshLambertMaterial({ color: color });
+  material.userData.opacidadOriginal = 1;
+  const longitud = longitudDeRecorrido(tubo.puntos);
+  let detalle = 'Diámetro ' + tubo.diametro + ' · longitud aprox. ' + longitud.toFixed(2) + ' m.';
+  if (tubo.nota) {
+    detalle = detalle + ' ' + tubo.nota;
+  }
+  const registro = registrarElemento(tubo.id, tubo.nombre, detalle, material);
+  // Lo mismo con el grosor: un tubo de 6" se ve más grueso que uno de 2"
+  let radio = capa.radioTubo;
+  if (tubo.radio) {
+    radio = tubo.radio;
+  }
+
+  for (let i = 0; i < tubo.puntos.length - 1; i++) {
+    const tramo = crearTramo(tubo.puntos[i], tubo.puntos[i + 1], radio, material);
+    tramo.userData.idElemento = tubo.id;
+    grupo.add(tramo);
+    registro.mallas.push(tramo);
+  }
+  // Una esfera en cada punto para que los codos se vean redondos
+  for (const punto of tubo.puntos) {
+    const codo = new THREE.Mesh(new THREE.SphereGeometry(radio, 12, 8), material);
+    codo.position.copy(aEscena(punto[0], punto[1], punto[2]));
+    codo.userData.idElemento = tubo.id;
+    grupo.add(codo);
+    registro.mallas.push(codo);
+  }
+}
+
+function crearEquipo(grupo, equipo) {
+  const material = new THREE.MeshLambertMaterial({ color: equipo.color });
+  // Algunos elementos (losas, bovedillas) se ven mejor semitransparentes
+  let opacidad = 1;
+  if (equipo.opacidad !== undefined) {
+    opacidad = equipo.opacidad;
+  }
+  if (opacidad < 1) {
+    material.transparent = true;
+    material.opacity = opacidad;
+    material.depthWrite = false;
+  }
+  material.userData.opacidadOriginal = opacidad;
+  const registro = registrarElemento(equipo.id, equipo.nombre, equipo.detalle || '', material);
+
+  // Varias piezas que forman un solo elemento (por ejemplo, todas las viguetas de una losa)
+  if (equipo.tipo === 'cajas') {
+    for (const c of equipo.cajas) {
+      // c = [x1, y1, z1, x2, y2, z2]
+      const pieza = agregarCaja(grupo, c[0], c[1], c[2], c[3], c[4], c[5], material, false);
+      pieza.userData.idElemento = equipo.id;
+      registro.mallas.push(pieza);
+    }
+    return;
+  }
+
+  // Varillas verticales: cada una es [x, y, z de abajo, z de arriba]
+  if (equipo.tipo === 'varillas') {
+    for (const v of equipo.varillas) {
+      const largo = v[3] - v[2];
+      const varilla = new THREE.Mesh(new THREE.CylinderGeometry(equipo.radio, equipo.radio, largo, 8), material);
+      varilla.position.copy(aEscena(v[0], v[1], (v[2] + v[3]) / 2));
+      varilla.userData.idElemento = equipo.id;
+      grupo.add(varilla);
+      registro.mallas.push(varilla);
+    }
+    return;
+  }
+
+  let malla;
+  if (equipo.tipo === 'caja') {
+    malla = agregarCaja(grupo, equipo.x1, equipo.y1, equipo.z1, equipo.x2, equipo.y2, equipo.z2, material, false);
+  } else if (equipo.tipo === 'cilindro') {
+    const alto = equipo.z2 - equipo.z1;
+    malla = new THREE.Mesh(new THREE.CylinderGeometry(equipo.radio, equipo.radio, alto, 28), material);
+    malla.position.copy(aEscena(equipo.x, equipo.y, (equipo.z1 + equipo.z2) / 2));
+    grupo.add(malla);
+  } else if (equipo.tipo === 'marcador') {
+    malla = new THREE.Mesh(new THREE.SphereGeometry(equipo.radio, 16, 12), material);
+    malla.position.copy(aEscena(equipo.x, equipo.y, equipo.z));
+    grupo.add(malla);
+  }
+  malla.userData.idElemento = equipo.id;
+  registro.mallas.push(malla);
+}
+
+function crearCapa(idCapa, capa) {
+  const grupo = new THREE.Group();
+  grupo.visible = false;
+  for (const tubo of capa.tubos) {
+    crearTubo(grupo, tubo, capa);
+  }
+  for (const equipo of capa.equipos) {
+    crearEquipo(grupo, equipo);
+  }
+  escena.add(grupo);
+  CAPAS[idCapa] = { grupo: grupo, datos: capa };
+}
+
+// ---------------------------------------------------------------------
+// 7. Modo transparente y selección de capa
+// ---------------------------------------------------------------------
+let capaActiva = 'casa';
+let elementoSeleccionado = null;
+let grupoSeleccionado = null;   // { capa, id } cuando se eligió un circuito completo
+
+function ponerCasaTransparente(activar) {
+  for (const nombre in MATERIALES_CASA) {
+    const material = MATERIALES_CASA[nombre];
+    if (activar) {
+      material.transparent = true;
+      if (nombre === 'vidrio' || nombre === 'domo') {
+        material.opacity = 0.05;
+      } else {
+        material.opacity = 0.10;
+      }
+      material.depthWrite = false;   // así lo que está detrás se sigue viendo
+    } else {
+      const original = material.userData.opacidadOriginal;
+      material.transparent = (original < 1);
+      material.opacity = original;
+      material.depthWrite = true;
+    }
+    material.needsUpdate = true;
+  }
+  if (activar) {
+    MATERIAL_BORDES.opacity = 0.22;
+  } else {
+    MATERIAL_BORDES.opacity = 0.5;
+  }
+}
+
+function mostrarCapa(idCapa) {
+  capaActiva = idCapa;
+  ponerCasaTransparente(idCapa !== 'casa');
+  ponerSueloTransparente(idCapa !== 'casa');
+  for (const id in CAPAS) {
+    CAPAS[id].grupo.visible = (id === idCapa);
+  }
+  limpiarSeleccion();
+  actualizarPanelCapa();
+
+  // Si la capa trae una vista sugerida, la cámara se acerca a ella
+  const datosCapa = DATOS_CASA.capas[idCapa];
+  if (datosCapa && datosCapa.vista) {
+    const c = datosCapa.vista.camara;
+    const o = datosCapa.vista.objetivo;
+    moverCamara(aEscena(c[0], c[1], c[2]), aEscena(o[0], o[1], o[2]));
+  }
+}
+
+function resaltarElemento(idElemento) {
+  limpiarSeleccion();
+  const elemento = ELEMENTOS[idElemento];
+  if (!elemento) {
+    return;
+  }
+  elemento.material.emissive.setHex(0x5a5a5a);   // lo hace ver más brillante
+  elementoSeleccionado = idElemento;
+
+  document.getElementById('infoElemento').innerHTML =
+    '<strong>' + elemento.titulo + '</strong><br>' + elemento.detalle;
+  document.getElementById('infoElemento').classList.add('visible');
+
+  // Marcamos también el botón de la lista
+  const botones = document.querySelectorAll('.elemento');
+  for (const boton of botones) {
+    boton.classList.toggle('activo', boton.dataset.id === idElemento);
+  }
+}
+
+// Resalta todos los elementos de un grupo (por ejemplo, un circuito eléctrico)
+// y deja los demás casi transparentes, para ver solo ese recorrido
+function resaltarGrupo(idGrupo) {
+  limpiarSeleccion();
+  const datos = DATOS_CASA.capas[capaActiva];
+  const todos = datos.tubos.concat(datos.equipos);
+  let cuantos = 0;
+  for (const elemento of todos) {
+    const material = ELEMENTOS[elemento.id].material;
+    if (elemento.grupo === idGrupo) {
+      material.emissive.setHex(0x3a3a3a);
+      cuantos = cuantos + 1;
+    } else {
+      material.transparent = true;
+      material.opacity = Math.min(0.12, material.userData.opacidadOriginal);
+      material.depthWrite = false;
+    }
+  }
+  grupoSeleccionado = { capa: capaActiva, id: idGrupo };
+
+  // Buscamos el nombre y la descripción del grupo
+  let grupo = null;
+  for (const posible of datos.grupos) {
+    if (posible.id === idGrupo) {
+      grupo = posible;
+    }
+  }
+  // Si el grupo trae una vista sugerida, la cámara se acerca a esa parte
+  if (grupo.vista) {
+    const c = grupo.vista.camara;
+    const o = grupo.vista.objetivo;
+    moverCamara(aEscena(c[0], c[1], c[2]), aEscena(o[0], o[1], o[2]));
+  }
+
+  document.getElementById('infoElemento').innerHTML =
+    '<strong>' + grupo.nombre + '</strong><br>' + grupo.detalle +
+    '<br><small>' + cuantos + ' elementos. Clic en el mismo botón otra vez para ver todo.</small>';
+  document.getElementById('infoElemento').classList.add('visible');
+
+  const botones = document.querySelectorAll('.elemento');
+  for (const boton of botones) {
+    boton.classList.toggle('activo', boton.dataset.grupo === idGrupo);
+  }
+}
+
+// Regresa todos los elementos del grupo elegido a su aspecto normal
+function quitarResaltadoDeGrupo() {
+  const datos = DATOS_CASA.capas[grupoSeleccionado.capa];
+  const todos = datos.tubos.concat(datos.equipos);
+  for (const elemento of todos) {
+    const material = ELEMENTOS[elemento.id].material;
+    const original = material.userData.opacidadOriginal;
+    material.emissive.setHex(0x000000);
+    material.transparent = (original < 1);
+    material.opacity = original;
+    material.depthWrite = (original >= 1);
+  }
+  grupoSeleccionado = null;
+}
+
+function limpiarSeleccion() {
+  if (elementoSeleccionado && ELEMENTOS[elementoSeleccionado]) {
+    ELEMENTOS[elementoSeleccionado].material.emissive.setHex(0x000000);
+  }
+  elementoSeleccionado = null;
+  if (grupoSeleccionado) {
+    quitarResaltadoDeGrupo();
+  }
+  const info = document.getElementById('infoElemento');
+  info.innerHTML = '';
+  info.classList.remove('visible');
+  const botones = document.querySelectorAll('.elemento');
+  for (const boton of botones) {
+    boton.classList.remove('activo');
+  }
+}
+
+// ---------------------------------------------------------------------
+// 8. Panel lateral
+// ---------------------------------------------------------------------
+function construirListaCapas() {
+  const lista = document.getElementById('listaCapas');
+  for (const opcion of DATOS_CASA.listaCapas) {
+    const etiqueta = document.createElement('label');
+    etiqueta.className = 'opcion-capa';
+    if (!opcion.disponible) {
+      etiqueta.classList.add('deshabilitada');
+    }
+
+    const radio = document.createElement('input');
+    radio.type = 'radio';
+    radio.name = 'capa';
+    radio.value = opcion.id;
+    radio.disabled = !opcion.disponible;
+    radio.checked = (opcion.id === 'casa');
+    radio.addEventListener('change', function () {
+      mostrarCapa(opcion.id);
+    });
+
+    // Cuadrito de color de la capa
+    const muestra = document.createElement('span');
+    muestra.className = 'muestra';
+    let color = '#cfc8be';
+    if (opcion.id === 'casa') {
+      color = DATOS_CASA.casa.color;
+    } else if (DATOS_CASA.capas[opcion.id]) {
+      color = DATOS_CASA.capas[opcion.id].color;
+    }
+    muestra.style.background = color;
+
+    const texto = document.createElement('span');
+    texto.className = 'texto';
+    texto.textContent = opcion.nombre;
+    if (!opcion.disponible) {
+      const pronto = document.createElement('small');
+      pronto.textContent = 'próximamente';
+      texto.appendChild(pronto);
+    }
+
+    etiqueta.appendChild(radio);
+    etiqueta.appendChild(muestra);
+    etiqueta.appendChild(texto);
+    lista.appendChild(etiqueta);
+  }
+}
+
+function actualizarPanelCapa() {
+  const panel = document.getElementById('infoCapa');
+  let datos;
+  if (capaActiva === 'casa') {
+    datos = DATOS_CASA.casa;
+  } else {
+    datos = DATOS_CASA.capas[capaActiva];
+  }
+
+  let html = '<div class="lamina">Lámina ' + datos.lamina + '</div>';
+  html = html + '<p>' + datos.descripcion + '</p>';
+  if (datos.notas) {
+    html = html + '<p class="nota">' + datos.notas + '</p>';
+  }
+
+  // Lista de elementos de la capa (tubos y equipos), para seleccionarlos
+  if (capaActiva !== 'casa' && datos.grupos) {
+    // Capas con muchos elementos (como la eléctrica) se recorren por grupo
+    let titulo = 'Grupos (clic para ver solo uno)';
+    if (datos.tituloGrupos) {
+      titulo = datos.tituloGrupos;
+    }
+    html = html + '<div class="titulo-lista">' + titulo + '</div>';
+    for (const grupo of datos.grupos) {
+      html = html + '<button class="elemento" data-grupo="' + grupo.id + '">' +
+             '<span class="muestra-grupo" style="background:' + grupo.color + '"></span>' +
+             grupo.nombre + '</button>';
+    }
+  } else if (capaActiva !== 'casa') {
+    html = html + '<div class="titulo-lista">Elementos (clic para resaltar)</div>';
+    const todos = datos.tubos.concat(datos.equipos);
+    for (const elemento of todos) {
+      html = html + '<button class="elemento" data-id="' + elemento.id + '">' + elemento.nombre + '</button>';
+    }
+  }
+  panel.innerHTML = html;
+
+  const botones = panel.querySelectorAll('.elemento');
+  for (const boton of botones) {
+    boton.addEventListener('click', function () {
+      if (boton.dataset.grupo) {
+        // Un segundo clic en el mismo circuito vuelve a mostrar todo
+        if (grupoSeleccionado && grupoSeleccionado.id === boton.dataset.grupo) {
+          limpiarSeleccion();
+        } else {
+          resaltarGrupo(boton.dataset.grupo);
+        }
+      } else {
+        resaltarElemento(boton.dataset.id);
+      }
+    });
+  }
+}
+
+function conectarControlesDeVista() {
+  const chkPlantaAlta = document.getElementById('chkPlantaAlta');
+  const chkAzotea = document.getElementById('chkAzotea');
+  const chkNombres = document.getElementById('chkNombres');
+
+  function aplicar() {
+    grupoPA.visible = chkPlantaAlta.checked;
+    // Sin planta alta no tiene sentido mostrar la azotea flotando
+    grupoAzotea.visible = chkAzotea.checked && chkPlantaAlta.checked;
+    for (const etiqueta of etiquetas) {
+      etiqueta.visible = chkNombres.checked;
+    }
+  }
+  chkPlantaAlta.addEventListener('change', aplicar);
+  chkAzotea.addEventListener('change', aplicar);
+  chkNombres.addEventListener('change', aplicar);
+
+  document.getElementById('btnCentrar').addEventListener('click', function () {
+    moverCamara(VISTA_INICIAL_CAMARA.clone(), VISTA_INICIAL_OBJETIVO.clone());
+  });
+}
+
+// ---------------------------------------------------------------------
+// 9. Clic sobre el modelo (para identificar tubos y equipos)
+// ---------------------------------------------------------------------
+const rayo = new THREE.Raycaster();
+let inicioClic = null;
+
+renderizador.domElement.addEventListener('pointerdown', function (evento) {
+  inicioClic = { x: evento.clientX, y: evento.clientY };
+  transicion = null;   // si el usuario toma el control, se cancela el movimiento automático
+});
+
+renderizador.domElement.addEventListener('pointerup', function (evento) {
+  if (!inicioClic) {
+    return;
+  }
+  const movimiento = Math.hypot(evento.clientX - inicioClic.x, evento.clientY - inicioClic.y);
+  inicioClic = null;
+  if (movimiento > 5) {
+    return;   // fue un arrastre para girar, no un clic
+  }
+  if (capaActiva === 'casa') {
+    return;
+  }
+
+  // Coordenadas del clic de -1 a 1, como las pide Three.js
+  const rect = renderizador.domElement.getBoundingClientRect();
+  const puntero = new THREE.Vector2(
+    ((evento.clientX - rect.left) / rect.width) * 2 - 1,
+    -((evento.clientY - rect.top) / rect.height) * 2 + 1
+  );
+  rayo.setFromCamera(puntero, camara);
+  const impactos = rayo.intersectObjects(CAPAS[capaActiva].grupo.children, true);
+
+  // Tomamos el primer objeto que se vea bien: lo casi transparente
+  // (como la capa de compresión) no debe tapar lo que está detrás
+  let elegido = null;
+  for (const impacto of impactos) {
+    const material = impacto.object.material;
+    const casiInvisible = material.transparent && material.opacity < 0.3;
+    if (impacto.object.userData.idElemento && !casiInvisible) {
+      elegido = impacto.object.userData.idElemento;
+      break;
+    }
+  }
+  if (elegido) {
+    resaltarElemento(elegido);
+  } else {
+    limpiarSeleccion();
+  }
+});
+
+// ---------------------------------------------------------------------
+// 10. Cámara inicial, tamaño de pantalla y ciclo de dibujo
+// ---------------------------------------------------------------------
+// Vista desde la calle, un poco a la derecha y desde arriba
+const VISTA_INICIAL_CAMARA = aEscena(15.5, 27, 13);
+const VISTA_INICIAL_OBJETIVO = aEscena(3, 8.0, 2.2);
+
+function ponerVistaInicial() {
+  camara.position.copy(VISTA_INICIAL_CAMARA);
+  controles.target.copy(VISTA_INICIAL_OBJETIVO);
+  controles.update();
+}
+
+// Mueve la cámara poco a poco (en vez de brincar) hacia otra vista
+let transicion = null;
+
+function moverCamara(posicion, objetivo) {
+  transicion = {
+    desdePosicion: camara.position.clone(),
+    haciaPosicion: posicion,
+    desdeObjetivo: controles.target.clone(),
+    haciaObjetivo: objetivo,
+    inicio: performance.now(),
+    duracion: 900   // milisegundos
+  };
+}
+
+function avanzarTransicion() {
+  if (!transicion) {
+    return;
+  }
+  const avance = Math.min(1, (performance.now() - transicion.inicio) / transicion.duracion);
+  const suave = avance * avance * (3 - 2 * avance);   // arranca y frena suavemente
+  camara.position.lerpVectors(transicion.desdePosicion, transicion.haciaPosicion, suave);
+  controles.target.lerpVectors(transicion.desdeObjetivo, transicion.haciaObjetivo, suave);
+  if (avance >= 1) {
+    transicion = null;
+  }
+}
+
+function ajustarTamano() {
+  const ancho = contenedor.clientWidth;
+  const alto = contenedor.clientHeight;
+  if (ancho === 0 || alto === 0) {
+    return;
+  }
+  renderizador.setSize(ancho, alto);
+  camara.aspect = ancho / alto;
+  camara.updateProjectionMatrix();
+}
+
+function dibujar() {
+  requestAnimationFrame(dibujar);
+  avanzarTransicion();
+  controles.update();
+  renderizador.render(escena, camara);
+}
+
+// ---------------------------------------------------------------------
+// 11. Arranque
+// ---------------------------------------------------------------------
+function iniciar() {
+  document.getElementById('tituloCasa').textContent = DATOS_CASA.nombre;
+  document.getElementById('subtituloCasa').textContent = DATOS_CASA.subtitulo;
+
+  crearSueloYCalle();
+  for (const muro of DATOS_CASA.muros) {
+    crearMuro(muro);
+  }
+  for (const losa of DATOS_CASA.losas) {
+    crearLosa(losa);
+  }
+  // Si los datos no traen domos, se usa una lista vacía
+  for (const domo of (DATOS_CASA.domos || [])) {
+    crearDomo(domo);
+  }
+  crearEscalera(DATOS_CASA.escalera);
+  for (const espacio of DATOS_CASA.espacios) {
+    crearEspacio(espacio);
+  }
+  for (const idCapa in DATOS_CASA.capas) {
+    crearCapa(idCapa, DATOS_CASA.capas[idCapa]);
+  }
+
+  construirListaCapas();
+  conectarControlesDeVista();
+  actualizarPanelCapa();
+
+  ajustarTamano();
+  new ResizeObserver(ajustarTamano).observe(contenedor);
+  ponerVistaInicial();
+  dibujar();
+}
+
+iniciar();
+</script>
+</body>
+</html>
